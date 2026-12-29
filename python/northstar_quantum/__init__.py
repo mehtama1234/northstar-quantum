@@ -1,4 +1,4 @@
-"""NorthStar-Quantum v1.0.0 — Zero-Dependency Python ctypes SDK."""
+"""NorthStar-Quantum v2.0.0 — Zero-Dependency Python ctypes SDK."""
 
 from __future__ import annotations
 
@@ -57,8 +57,40 @@ class SurfaceCodeResult:
     oracle_passed: bool
 
 
+@dataclass(frozen=True)
+class MpsGhzResult:
+    n_qubits: int
+    zz_0_last: float
+    norm_error: float
+    max_isometry_error: float
+    elapsed_ms: float
+    oracle_passed: bool
+
+
+@dataclass(frozen=True)
+class QaoaMaxCutResult:
+    graph_id: int
+    p_layers: int
+    expected_cut: float
+    opt_cut: float
+    approx_ratio: float
+    elapsed_ms: float
+    oracle_passed: bool
+
+
+@dataclass(frozen=True)
+class NoisyBellResult:
+    p_depol: float
+    gamma_t1: float
+    lambda_t2: float
+    fidelity: float
+    purity: float
+    trace_error: float
+    oracle_passed: bool
+
+
 class NorthStarQuantum:
-    """Zero-dependency ctypes binding to libnorthstar_quantum.so."""
+    """Zero-dependency ctypes binding to libnorthstar_quantum.so (ABI v2, v1-compatible)."""
 
     def __init__(self, lib_path: str | Path | None = None) -> None:
         path = Path(lib_path) if lib_path is not None else _find_library()
@@ -70,6 +102,7 @@ class NorthStarQuantum:
         self._lib.ns_quantum_abi_version.argtypes = []
         self._lib.ns_quantum_abi_version.restype = ctypes.c_int32
 
+        # v1 symbols
         self._lib.ns_quantum_ghz_statevec.argtypes = [
             ctypes.c_int32,
             ctypes.POINTER(ctypes.c_double),
@@ -107,6 +140,39 @@ class NorthStarQuantum:
             ctypes.POINTER(ctypes.c_int32),
         ]
         self._lib.ns_quantum_surface_code_qec.restype = ctypes.c_int32
+
+        # v2 symbols
+        self._lib.ns_quantum_mps_ghz_50q.argtypes = [
+            ctypes.c_int32,
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_int32),
+        ]
+        self._lib.ns_quantum_mps_ghz_50q.restype = ctypes.c_int32
+
+        self._lib.ns_quantum_qaoa_maxcut.argtypes = [
+            ctypes.c_int32,
+            ctypes.c_int32,
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_int32),
+        ]
+        self._lib.ns_quantum_qaoa_maxcut.restype = ctypes.c_int32
+
+        self._lib.ns_quantum_noisy_bell_fidelity.argtypes = [
+            ctypes.c_double,
+            ctypes.c_double,
+            ctypes.c_double,
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_int32),
+        ]
+        self._lib.ns_quantum_noisy_bell_fidelity.restype = ctypes.c_int32
 
     @property
     def version(self) -> str:
@@ -207,10 +273,93 @@ class NorthStarQuantum:
             oracle_passed=bool(passed.value),
         )
 
+    def mps_ghz_50q(self, n_qubits: int = 50) -> MpsGhzResult:
+        zz = ctypes.c_double()
+        norm_err = ctypes.c_double()
+        iso_err = ctypes.c_double()
+        ms = ctypes.c_double()
+        passed = ctypes.c_int32()
+        rc = self._lib.ns_quantum_mps_ghz_50q(
+            n_qubits,
+            ctypes.byref(zz),
+            ctypes.byref(norm_err),
+            ctypes.byref(iso_err),
+            ctypes.byref(ms),
+            ctypes.byref(passed),
+        )
+        if rc != 0:
+            raise RuntimeError(f"ns_quantum_mps_ghz_50q failed with rc={rc}")
+        return MpsGhzResult(
+            n_qubits=n_qubits,
+            zz_0_last=zz.value,
+            norm_error=norm_err.value,
+            max_isometry_error=iso_err.value,
+            elapsed_ms=ms.value,
+            oracle_passed=bool(passed.value),
+        )
+
+    def qaoa_maxcut(self, graph_id: int = 0, p_layers: int = 3) -> QaoaMaxCutResult:
+        exp_cut = ctypes.c_double()
+        opt_cut = ctypes.c_double()
+        ratio = ctypes.c_double()
+        ms = ctypes.c_double()
+        passed = ctypes.c_int32()
+        rc = self._lib.ns_quantum_qaoa_maxcut(
+            graph_id,
+            p_layers,
+            ctypes.byref(exp_cut),
+            ctypes.byref(opt_cut),
+            ctypes.byref(ratio),
+            ctypes.byref(ms),
+            ctypes.byref(passed),
+        )
+        if rc != 0:
+            raise RuntimeError(f"ns_quantum_qaoa_maxcut failed with rc={rc}")
+        return QaoaMaxCutResult(
+            graph_id=graph_id,
+            p_layers=p_layers,
+            expected_cut=exp_cut.value,
+            opt_cut=opt_cut.value,
+            approx_ratio=ratio.value,
+            elapsed_ms=ms.value,
+            oracle_passed=bool(passed.value),
+        )
+
+    def noisy_bell_fidelity(
+        self, p_depol: float = 0.05, gamma_t1: float = 0.04, lambda_t2: float = 0.03
+    ) -> NoisyBellResult:
+        fid = ctypes.c_double()
+        pur = ctypes.c_double()
+        tr_err = ctypes.c_double()
+        passed = ctypes.c_int32()
+        rc = self._lib.ns_quantum_noisy_bell_fidelity(
+            p_depol,
+            gamma_t1,
+            lambda_t2,
+            ctypes.byref(fid),
+            ctypes.byref(pur),
+            ctypes.byref(tr_err),
+            ctypes.byref(passed),
+        )
+        if rc != 0:
+            raise RuntimeError(f"ns_quantum_noisy_bell_fidelity failed with rc={rc}")
+        return NoisyBellResult(
+            p_depol=p_depol,
+            gamma_t1=gamma_t1,
+            lambda_t2=lambda_t2,
+            fidelity=fid.value,
+            purity=pur.value,
+            trace_error=tr_err.value,
+            oracle_passed=bool(passed.value),
+        )
+
 
 __all__ = [
     "GhzResult",
+    "MpsGhzResult",
+    "NoisyBellResult",
     "NorthStarQuantum",
+    "QaoaMaxCutResult",
     "StabilizerResult",
     "SurfaceCodeResult",
     "VqeH2Result",

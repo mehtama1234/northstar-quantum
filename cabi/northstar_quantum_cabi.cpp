@@ -1,9 +1,13 @@
 #include "cabi/northstar_quantum_cabi.h"
 
 #include "oracle/quantum_oracle.hpp"
+#include "oracle/quantum_v2_oracle.hpp"
 #include "solvers/v1_avx2_omp_statevec.hpp"
 #include "solvers/v2_stabilizer_chp.hpp"
 #include "solvers/v3_vqe_and_qec.hpp"
+#include "solvers/v4_noisy_density_matrix.hpp"
+#include "solvers/v5_mps_50qubit.hpp"
+#include "solvers/v6_qaoa_maxcut.hpp"
 
 #include <chrono>
 #include <cmath>
@@ -16,11 +20,11 @@
 extern "C" {
 
 const char* ns_quantum_version(void) {
-    return "1.0.0";
+    return "2.0.0";
 }
 
 int32_t ns_quantum_abi_version(void) {
-    return 1;
+    return 2;
 }
 
 int32_t ns_quantum_ghz_statevec(
@@ -74,7 +78,6 @@ int32_t ns_quantum_stabilizer_1024(
         const auto t0 = std::chrono::steady_clock::now();
         ns_quantum::v2::StabilizerCHP sim(n_qubits);
 
-        // Step 1: Prepare n-qubit GHZ state and verify exact Z-basis correlation
         sim.h(0);
         for (int q = 0; q + 1 < n_qubits; ++q) {
             sim.cnot(q, q + 1);
@@ -89,7 +92,6 @@ int32_t ns_quantum_stabilizer_1024(
             }
         }
 
-        // Step 2: Run depth layers of random Clifford gates (H, S, CNOT, CZ)
         sim.reset();
         for (int d = 0; d < depth; ++d) {
             for (int q = 0; q < n_qubits; ++q) {
@@ -103,7 +105,6 @@ int32_t ns_quantum_stabilizer_1024(
                 else sim.cz(q, q + 1);
             }
         }
-        // Sample expectation of qubit 0 to prevent dead-code elimination
         const int e0 = sim.expectation_z(0);
         if (e0 < -1 || e0 > 1) parity_ok = 0;
 
@@ -153,6 +154,93 @@ int32_t ns_quantum_surface_code_qec(
         if (out_codespace_recovery_rate) *out_codespace_recovery_rate = res.codespace_recovery_rate;
         if (out_oracle_passed) *out_oracle_passed = res.oracle_all_recovered ? 1 : 0;
         return res.oracle_all_recovered ? 0 : -3;
+    } catch (const std::exception&) {
+        return -2;
+    }
+}
+
+// ----------------------------------------------------------------------------
+// v2.0.0 C ABI Exports
+// ----------------------------------------------------------------------------
+
+int32_t ns_quantum_mps_ghz_50q(
+    int32_t n_qubits,
+    double* out_zz_0_last,
+    double* out_norm_err,
+    double* out_max_isometry_err,
+    double* out_ms,
+    int32_t* out_oracle_passed) {
+    if (n_qubits < 2 || n_qubits > 200) return -1;
+    try {
+        const auto t0 = std::chrono::steady_clock::now();
+        ns_quantum::v5::MpsSimulator mps(n_qubits, 16);
+        mps.apply_gate(ns_quantum::oracle::GateOp::h(0));
+        for (int q = 0; q + 1 < n_qubits; ++q) {
+            mps.apply_cnot(q, q + 1);
+        }
+        mps.canonicalize_left();
+        const auto t1 = std::chrono::steady_clock::now();
+        const double ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
+
+        const auto vr = ns_quantum::oracle_v2::verify_mps(mps.sites(), nullptr, true, 1e-11);
+        const double zz = ns_quantum::oracle_v2::mps_expectation_zz(mps.sites(), 0, n_qubits - 1);
+        const bool ok = vr.passed && (std::abs(zz - 1.0) < 1e-11);
+
+        if (out_zz_0_last) *out_zz_0_last = zz;
+        if (out_norm_err) *out_norm_err = vr.norm_error;
+        if (out_max_isometry_err) *out_max_isometry_err = vr.max_left_isometry_error;
+        if (out_ms) *out_ms = ms;
+        if (out_oracle_passed) *out_oracle_passed = ok ? 1 : 0;
+        return ok ? 0 : -3;
+    } catch (const std::exception&) {
+        return -2;
+    }
+}
+
+int32_t ns_quantum_qaoa_maxcut(
+    int32_t graph_id,
+    int32_t p_layers,
+    double* out_expected_cut,
+    double* out_opt_cut,
+    double* out_approx_ratio,
+    double* out_ms,
+    int32_t* out_oracle_passed) {
+    if ((graph_id != 0 && graph_id != 1) || p_layers < 1 || p_layers > 3) return -1;
+    try {
+        const auto graph = (graph_id == 0) ? ns_quantum::oracle_v2::petersen_graph_10()
+                                           : ns_quantum::oracle_v2::regular3_graph_12();
+        const auto res = ns_quantum::v6::run_qaoa_maxcut(graph, p_layers);
+        if (out_expected_cut) *out_expected_cut = res.expected_cut;
+        if (out_opt_cut) *out_opt_cut = res.exact_c_opt;
+        if (out_approx_ratio) *out_approx_ratio = res.approx_ratio;
+        if (out_ms) *out_ms = res.elapsed_ms;
+        if (out_oracle_passed) *out_oracle_passed = res.oracle_passed ? 1 : 0;
+        return res.oracle_passed ? 0 : -3;
+    } catch (const std::exception&) {
+        return -2;
+    }
+}
+
+int32_t ns_quantum_noisy_bell_fidelity(
+    double p_depol,
+    double gamma_t1,
+    double lambda_t2,
+    double* out_fidelity,
+    double* out_purity,
+    double* out_trace_err,
+    int32_t* out_oracle_passed) {
+    if (p_depol < 0.0 || p_depol > 1.0 ||
+        gamma_t1 < 0.0 || gamma_t1 > 1.0 ||
+        lambda_t2 < 0.0 || lambda_t2 > 1.0) {
+        return -1;
+    }
+    try {
+        const auto res = ns_quantum::v4::run_noisy_bell_fidelity(p_depol, gamma_t1, lambda_t2);
+        if (out_fidelity) *out_fidelity = res.fidelity;
+        if (out_purity) *out_purity = res.purity;
+        if (out_trace_err) *out_trace_err = res.trace_error;
+        if (out_oracle_passed) *out_oracle_passed = res.oracle_passed ? 1 : 0;
+        return res.oracle_passed ? 0 : -3;
     } catch (const std::exception&) {
         return -2;
     }
