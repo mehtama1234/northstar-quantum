@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>NorthStar-Quantum v3.0.0 — Hardware-Verified QPE, Trotter, 6q VQE, MPS, QAOA &amp; QEC Dashboard</title>
+<title>NorthStar-Quantum v4.0.0 — Hardware-Verified QML, Clifford+T, Lindblad, QPE, Trotter, VQE, MPS &amp; QEC Dashboard</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #020617; color: #e2e8f0; line-height: 1.5; }
@@ -11,12 +11,14 @@
   h1 { margin: 0 0 6px; font-size: 28px; color: #f8fafc; }
   .sub { color: #94a3b8; font-size: 14px; margin-bottom: 24px; }
   .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #064e3b; color: #6ee7b7; margin: 0 8px 6px 0; }
+  .badge-v4 { background: #78350f; color: #fde68a; }
   .badge-v3 { background: #701a75; color: #f5d0fe; }
   .badge-v2 { background: #1e3a8a; color: #93c5fd; }
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 24px; }
   .kpi { background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 16px; }
   .kpi .lbl { color: #94a3b8; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
   .kpi .val { font-size: 24px; font-weight: 700; color: #38bdf8; margin-top: 4px; }
+  .kpi .val-v4 { color: #fbbf24; }
   .kpi .val-v3 { color: #f472b6; }
   .kpi .val-v2 { color: #4ade80; }
   .kpi .det { color: #94a3b8; font-size: 12px; margin-top: 4px; }
@@ -32,23 +34,38 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>NorthStar-Quantum v3.0.0</h1>
+  <h1>NorthStar-Quantum v4.0.0</h1>
   <div class="sub">
     <span class="badge">SILICON VERIFIED (4x x86_64 AVX2/FMA)</span>
-    <span class="badge badge-v3">TRIPLE FROZEN ORACLES (v1 + v2 + v3 SHA-256)</span>
-    <span class="badge badge-v2">C ABI v3 (100% v1 &amp; v2 COMPATIBLE)</span>
+    <span class="badge badge-v4">QUADRUPLE FROZEN ORACLES (v1 + v2 + v3 + v4 SHA-256)</span>
+    <span class="badge badge-v3">C ABI v4 (100% v1/v2/v3 COMPATIBLE)</span>
     <span class="badge">ZERO-CDN SELF-CONTAINED</span>
   </div>
 
   <div class="kpis">
     <div class="kpi">
+      <div class="lbl">v10 QML Param-Shift VQC (6q)</div>
+      <div class="val val-v4">100.0% Acc</div>
+      <div class="det">Grad err=3.4e-16 &bull; Batch 7.03x AVX2+OMP</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">v11 Ross-Selinger Clifford+T</div>
+      <div class="val val-v4">T=60&ndash;64</div>
+      <div class="det">5 angles max err=9.7e-07 &bull; Unitarity &lt;1e-14</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">v12 Lindblad RK4 (1q&ndash;5q)</div>
+      <div class="val val-v4">7.3e-12</div>
+      <div class="det">1q T1/T2 exact match &bull; 5q 2.37x AVX2</div>
+    </div>
+    <div class="kpi">
       <div class="lbl">v7 QPE &amp; Shor Factorization</div>
       <div class="val val-v3">15, 21, 35</div>
-      <div class="det">N=35 (16q IQFT): 5&times;7 in 3.53 ms</div>
+      <div class="det">N=35 (16q IQFT): 5&times;7 in 4.12 ms</div>
     </div>
     <div class="kpi">
       <div class="lbl">v8 1D TFIM Trotter S4 (n=16)</div>
-      <div class="val val-v3">11.77x</div>
+      <div class="val val-v3">7.92x</div>
       <div class="det">Slope=3.99 &bull; n=8 L2=1.2e-08</div>
     </div>
     <div class="kpi">
@@ -58,19 +75,61 @@
     </div>
     <div class="kpi">
       <div class="lbl">v4 Noisy Density-Matrix (n=9)</div>
-      <div class="val val-v2">13.31x</div>
-      <div class="det">512x512 &rho;: 58.3 ms &bull; L&infin;=1.7e-16</div>
+      <div class="val val-v2">12.70x</div>
+      <div class="det">512x512 &rho;: 64.4 ms &bull; L&infin;=1.7e-16</div>
     </div>
     <div class="kpi">
       <div class="lbl">v5 50q MPS &amp; v6 QAOA (p=3)</div>
       <div class="val val-v2">0.977</div>
-      <div class="det">50q GHZ 0.102 ms &bull; Petersen-10 C_opt=12</div>
+      <div class="det">50q GHZ 0.062 ms &bull; Petersen-10 C_opt=12</div>
     </div>
     <div class="kpi">
       <div class="lbl">v1-v3 Statevec / CHP / QEC</div>
-      <div class="val">13.21x</div>
-      <div class="det">20q SV &bull; 1024q CHP (76.3 ms) &bull; H2 4.4e-16 Ha</div>
+      <div class="val">12.01x</div>
+      <div class="det">20q SV &bull; 1024q CHP (74.7 ms) &bull; H2 4.4e-16 Ha</div>
     </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>v11 Ross-Selinger Clifford+T Synthesis (T-Count &amp; Spectral Error)</h2>
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 260" width="100%" style="max-width:560px;background:#0f172a;border-radius:10px"><text x="280.0" y="20" fill="#f8fafc" font-size="13" font-weight="600" text-anchor="middle">v11 Ross-Selinger Clifford+T T-Count &amp; Spectral Error (&lt; 1e-6)</text><line x1="58" y1="212" x2="536" y2="212" stroke="#475569"/><line x1="58" y1="34" x2="58" y2="212" stroke="#475569"/><rect x="79.0" y="61.2" width="53.5" height="150.8" rx="5" fill="#fbbf24" opacity="0.9"/><text x="105.8" y="45.2" fill="#fef3c7" font-size="11" font-weight="700" text-anchor="middle">T=61</text><text x="105.8" y="57.2" fill="#38bdf8" font-size="10" text-anchor="middle">9.2e-07</text><text x="105.8" y="230" fill="#cbd5e1" font-size="11" text-anchor="middle">Rz(pi/7)</text><rect x="174.6" y="53.8" width="53.5" height="158.2" rx="5" fill="#fbbf24" opacity="0.9"/><text x="201.4" y="37.8" fill="#fef3c7" font-size="11" font-weight="700" text-anchor="middle">T=64</text><text x="201.4" y="49.8" fill="#38bdf8" font-size="10" text-anchor="middle">9.7e-07</text><text x="201.4" y="230" fill="#cbd5e1" font-size="11" text-anchor="middle">Rz(pi/12)</text><rect x="270.2" y="61.2" width="53.5" height="150.8" rx="5" fill="#fbbf24" opacity="0.9"/><text x="297.0" y="45.2" fill="#fef3c7" font-size="11" font-weight="700" text-anchor="middle">T=61</text><text x="297.0" y="57.2" fill="#38bdf8" font-size="10" text-anchor="middle">7.0e-07</text><text x="297.0" y="230" fill="#cbd5e1" font-size="11" text-anchor="middle">Rz(1.0)</text><rect x="365.8" y="53.8" width="53.5" height="158.2" rx="5" fill="#fbbf24" opacity="0.9"/><text x="392.6" y="37.8" fill="#fef3c7" font-size="11" font-weight="700" text-anchor="middle">T=64</text><text x="392.6" y="49.8" fill="#38bdf8" font-size="10" text-anchor="middle">6.8e-07</text><text x="392.6" y="230" fill="#cbd5e1" font-size="11" text-anchor="middle">Rz(sqrt(2))</text><rect x="461.4" y="63.7" width="53.5" height="148.3" rx="5" fill="#fbbf24" opacity="0.9"/><text x="488.2" y="47.7" fill="#fef3c7" font-size="11" font-weight="700" text-anchor="middle">T=60</text><text x="488.2" y="59.7" fill="#38bdf8" font-size="10" text-anchor="middle">8.5e-07</text><text x="488.2" y="230" fill="#cbd5e1" font-size="11" text-anchor="middle">Rz(0.123456)</text><text x="280.0" y="252" fill="#94a3b8" font-size="11" text-anchor="middle">Target Angle &theta; (exact {H, S, T}, unitarity &lt; 1e-14)</text></svg>
+    </div>
+    <div class="card">
+      <h2>v4.0.0 Silicon Speedups (v10 QML, v11 Clifford+T, v12 Lindblad)</h2>
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 260" width="100%" style="max-width:560px;background:#0f172a;border-radius:10px"><text x="280.0" y="20" fill="#f8fafc" font-size="13" font-weight="600" text-anchor="middle">v4.0.0 Silicon Speedups (AVX2+FMA+OpenMP vs Scalar Baseline)</text><line x1="58" y1="212" x2="536" y2="212" stroke="#475569"/><line x1="58" y1="34" x2="58" y2="212" stroke="#475569"/><rect x="79.0" y="61.2" width="53.5" height="150.8" rx="5" fill="#38bdf8" opacity="0.92"/><text x="105.8" y="55.2" fill="#f8fafc" font-size="11" font-weight="700" text-anchor="middle">7.03x</text><text x="105.8" y="230" fill="#cbd5e1" font-size="10.5" text-anchor="middle">v10 QML N=64</text><rect x="174.6" y="65.2" width="53.5" height="146.8" rx="5" fill="#0ea5e9" opacity="0.92"/><text x="201.4" y="59.2" fill="#f8fafc" font-size="11" font-weight="700" text-anchor="middle">6.84x</text><text x="201.4" y="230" fill="#cbd5e1" font-size="10.5" text-anchor="middle">v10 QML N=128</text><rect x="270.2" y="149.2" width="53.5" height="62.8" rx="5" fill="#fbbf24" opacity="0.92"/><text x="297.0" y="143.2" fill="#f8fafc" font-size="11" font-weight="700" text-anchor="middle">2.92x</text><text x="297.0" y="230" fill="#cbd5e1" font-size="10.5" text-anchor="middle">v11 CT 24-ang</text><rect x="365.8" y="154.8" width="53.5" height="57.2" rx="5" fill="#34d399" opacity="0.92"/><text x="392.6" y="148.8" fill="#f8fafc" font-size="11" font-weight="700" text-anchor="middle">2.67x</text><text x="392.6" y="230" fill="#cbd5e1" font-size="10.5" text-anchor="middle">v12 3q GHZ</text><rect x="461.4" y="161.1" width="53.5" height="50.9" rx="5" fill="#10b981" opacity="0.92"/><text x="488.2" y="155.1" fill="#f8fafc" font-size="11" font-weight="700" text-anchor="middle">2.37x</text><text x="488.2" y="230" fill="#cbd5e1" font-size="10.5" text-anchor="middle">v12 5q Chain</text><text x="280.0" y="252" fill="#94a3b8" font-size="11" text-anchor="middle">Engine Benchmark (all verified &lt; 1e-12 vs scalar / oracle)</text></svg>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>v10 QML Exact Parameter-Shift VQC (6q, 3L, 36 Params) &amp; Batch Speedup</h2>
+      <p style="margin:0 0 10px;color:#94a3b8;font-size:13px">
+        Nonlinear Parity VQC: Loss 0.5120 &rarr; <strong>0.1758</strong>
+        &bull; Train <strong>100.0%</strong>
+        &bull; Test <strong>100.0%</strong>
+        &bull; Grad err=3.44e-16 (155.3 ms)
+      </p>
+      <table>
+        <thead><tr><th>Batch</th><th>Scalar</th><th>AVX2+OMP</th><th>Speedup</th><th>L&infin; vs Scalar</th><th>Oracle</th></tr></thead>
+        <tbody><tr><td>N=64 (36 params)</td><td>30.23 ms</td><td>4.30 ms</td><td class='ok'>7.03x</td><td>3.82e-17</td><td class='ok'>ORACLE PASS</td></tr><tr><td>N=128 (36 params)</td><td>58.73 ms</td><td>8.58 ms</td><td class='ok'>6.84x</td><td>3.47e-17</td><td class='ok'>ORACLE PASS</td></tr></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>v11 Clifford+T Synthesis &amp; Peephole Optimizer (&epsilon; &lt; 1e-6)</h2>
+      <table>
+        <thead><tr><th>Rotation</th><th>T-Count</th><th>Total Gates</th><th>Spectral Err</th><th>Unitarity</th><th>Time</th><th>Oracle</th></tr></thead>
+        <tbody><tr><td>Rz(pi/7)</td><td>63 &rarr; <strong>61</strong></td><td>277 &rarr; 276</td><td class='ok'>9.25e-07</td><td>1.65e-17</td><td>2.45 ms</td><td class='ok'>ORACLE PASS</td></tr><tr><td>Rz(pi/12)</td><td>64 &rarr; <strong>64</strong></td><td>284 &rarr; 284</td><td class='ok'>9.71e-07</td><td>1.57e-16</td><td>7.51 ms</td><td class='ok'>ORACLE PASS</td></tr><tr><td>Rz(1.0)</td><td>63 &rarr; <strong>61</strong></td><td>291 &rarr; 280</td><td class='ok'>6.96e-07</td><td>1.12e-16</td><td>8.69 ms</td><td class='ok'>ORACLE PASS</td></tr><tr><td>Rz(sqrt(2))</td><td>64 &rarr; <strong>64</strong></td><td>283 &rarr; 283</td><td class='ok'>6.81e-07</td><td>3.04e-17</td><td>5.94 ms</td><td class='ok'>ORACLE PASS</td></tr><tr><td>Rz(0.123456)</td><td>60 &rarr; <strong>60</strong></td><td>276 &rarr; 276</td><td class='ok'>8.52e-07</td><td>2.80e-17</td><td>1.38 ms</td><td class='ok'>ORACLE PASS</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>v12 Open-System Lindblad Master Equation RK4 (1q Analytical T1/T2 + 2q&ndash;5q Open Dynamics)</h2>
+    <table>
+      <thead><tr><th>System</th><th>Qubits (&rho;)</th><th>Scalar</th><th>AVX2/OMP</th><th>Speedup</th><th>Ref Error</th><th>Tr / Herm Err</th><th>min &lambda;(&rho;)</th><th>Oracle</th></tr></thead>
+      <tbody><tr><td>1q_T1_T2_Relaxation</td><td>1q (2x2)</td><td>0.09 ms</td><td>0.09 ms</td><td class='ok'>1.00x</td><td>exact=7.26e-12</td><td>2.2e-16 / 4.1e-18</td><td>2.15e-01</td><td class='ok'>ORACLE PASS</td></tr><tr><td>2q_Bell_Decoherence</td><td>2q (4x4)</td><td>0.29 ms</td><td>0.25 ms</td><td class='ok'>1.18x</td><td>scalar=1.74e-18</td><td>0.0e+00 / 0.0e+00</td><td>5.99e-02</td><td class='ok'>ORACLE PASS</td></tr><tr><td>3q_GHZ_Dephasing</td><td>3q (8x8)</td><td>1.86 ms</td><td>0.70 ms</td><td class='ok'>2.67x</td><td>scalar=0.00e+00</td><td>2.2e-16 / 0.0e+00</td><td>0.00e+00</td><td class='ok'>ORACLE PASS</td></tr><tr><td>4q_Damped_Rabi</td><td>4q (16x16)</td><td>14.05 ms</td><td>11.95 ms</td><td class='ok'>1.18x</td><td>scalar=1.11e-16</td><td>6.7e-16 / 3.6e-17</td><td>9.19e-07</td><td class='ok'>ORACLE PASS</td></tr><tr><td>5q_Open_SpinChain</td><td>5q (32x32)</td><td>76.19 ms</td><td>32.09 ms</td><td class='ok'>2.37x</td><td>scalar=3.10e-17</td><td>4.4e-16 / 4.5e-17</td><td>3.42e-10</td><td class='ok'>ORACLE PASS</td></tr></tbody>
+    </table>
   </div>
 
   <div class="grid">
@@ -80,7 +139,7 @@
     </div>
     <div class="card">
       <h2>v8 4th-Order Trotter TFIM Speedup (Scalar vs AVX2+FMA+OMP)</h2>
-      <svg viewBox="0 0 560 270" width="100%" height="270" xmlns="http://www.w3.org/2000/svg"><rect width="560" height="270" rx="10" fill="#0f172a"/><line x1="64" y1="222.0" x2="536" y2="222.0" stroke="#1e293b" stroke-width="1"/><text x="56" y="226.0" text-anchor="end" fill="#94a3b8" font-size="10">0 ms</text><line x1="64" y1="174.5" x2="536" y2="174.5" stroke="#1e293b" stroke-width="1"/><text x="56" y="178.5" text-anchor="end" fill="#94a3b8" font-size="10">255 ms</text><line x1="64" y1="127.0" x2="536" y2="127.0" stroke="#1e293b" stroke-width="1"/><text x="56" y="131.0" text-anchor="end" fill="#94a3b8" font-size="10">510 ms</text><line x1="64" y1="79.5" x2="536" y2="79.5" stroke="#1e293b" stroke-width="1"/><text x="56" y="83.5" text-anchor="end" fill="#94a3b8" font-size="10">765 ms</text><line x1="64" y1="32.0" x2="536" y2="32.0" stroke="#1e293b" stroke-width="1"/><text x="56" y="36.0" text-anchor="end" fill="#94a3b8" font-size="10">1020 ms</text><rect x="94.6" y="220.4" width="44.1" height="2.0" rx="4" fill="#64748b"/><rect x="146.7" y="221.8" width="44.1" height="2.0" rx="4" fill="#f472b6"/><text x="142.7" y="212.4" text-anchor="middle" fill="#f472b6" font-size="12" font-weight="700">10.46x</text><text x="142.7" y="248" text-anchor="middle" fill="#cbd5e1" font-size="12">n=8</text><text x="142.7" y="262" text-anchor="middle" fill="#64748b" font-size="10">256 amps</text><rect x="251.9" y="205.8" width="44.1" height="16.2" rx="4" fill="#64748b"/><rect x="304.0" y="221.2" width="44.1" height="2.0" rx="4" fill="#f472b6"/><text x="300.0" y="197.8" text-anchor="middle" fill="#f472b6" font-size="12" font-weight="700">20.28x</text><text x="300.0" y="248" text-anchor="middle" fill="#cbd5e1" font-size="12">n=12</text><text x="300.0" y="262" text-anchor="middle" fill="#64748b" font-size="10">4,096 amps</text><rect x="409.3" y="56.8" width="44.1" height="165.2" rx="4" fill="#64748b"/><rect x="461.3" y="208.0" width="44.1" height="14.0" rx="4" fill="#f472b6"/><text x="457.3" y="48.8" text-anchor="middle" fill="#f472b6" font-size="12" font-weight="700">11.77x</text><text x="457.3" y="248" text-anchor="middle" fill="#cbd5e1" font-size="12">n=16</text><text x="457.3" y="262" text-anchor="middle" fill="#64748b" font-size="10">65,536 amps</text><rect x="330" y="10" width="10" height="10" rx="2" fill="#64748b"/><text x="345" y="19" fill="#cbd5e1" font-size="11">Scalar S4</text><rect x="425" y="10" width="10" height="10" rx="2" fill="#f472b6"/><text x="440" y="19" fill="#cbd5e1" font-size="11">v8 AVX2+OMP</text></svg>
+      <svg viewBox="0 0 560 270" width="100%" height="270" xmlns="http://www.w3.org/2000/svg"><rect width="560" height="270" rx="10" fill="#0f172a"/><line x1="64" y1="222.0" x2="536" y2="222.0" stroke="#1e293b" stroke-width="1"/><text x="56" y="226.0" text-anchor="end" fill="#94a3b8" font-size="10">0 ms</text><line x1="64" y1="174.5" x2="536" y2="174.5" stroke="#1e293b" stroke-width="1"/><text x="56" y="178.5" text-anchor="end" fill="#94a3b8" font-size="10">261 ms</text><line x1="64" y1="127.0" x2="536" y2="127.0" stroke="#1e293b" stroke-width="1"/><text x="56" y="131.0" text-anchor="end" fill="#94a3b8" font-size="10">521 ms</text><line x1="64" y1="79.5" x2="536" y2="79.5" stroke="#1e293b" stroke-width="1"/><text x="56" y="83.5" text-anchor="end" fill="#94a3b8" font-size="10">782 ms</text><line x1="64" y1="32.0" x2="536" y2="32.0" stroke="#1e293b" stroke-width="1"/><text x="56" y="36.0" text-anchor="end" fill="#94a3b8" font-size="10">1042 ms</text><rect x="94.6" y="220.4" width="44.1" height="2.0" rx="4" fill="#64748b"/><rect x="146.7" y="221.8" width="44.1" height="2.0" rx="4" fill="#f472b6"/><text x="142.7" y="212.4" text-anchor="middle" fill="#f472b6" font-size="12" font-weight="700">8.80x</text><text x="142.7" y="248" text-anchor="middle" fill="#cbd5e1" font-size="12">n=8</text><text x="142.7" y="262" text-anchor="middle" fill="#64748b" font-size="10">256 amps</text><rect x="251.9" y="204.6" width="44.1" height="17.4" rx="4" fill="#64748b"/><rect x="304.0" y="221.0" width="44.1" height="2.0" rx="4" fill="#f472b6"/><text x="300.0" y="196.6" text-anchor="middle" fill="#f472b6" font-size="12" font-weight="700">18.04x</text><text x="300.0" y="248" text-anchor="middle" fill="#cbd5e1" font-size="12">n=12</text><text x="300.0" y="262" text-anchor="middle" fill="#64748b" font-size="10">4,096 amps</text><rect x="409.3" y="56.8" width="44.1" height="165.2" rx="4" fill="#64748b"/><rect x="461.3" y="201.1" width="44.1" height="20.9" rx="4" fill="#f472b6"/><text x="457.3" y="48.8" text-anchor="middle" fill="#f472b6" font-size="12" font-weight="700">7.92x</text><text x="457.3" y="248" text-anchor="middle" fill="#cbd5e1" font-size="12">n=16</text><text x="457.3" y="262" text-anchor="middle" fill="#64748b" font-size="10">65,536 amps</text><rect x="330" y="10" width="10" height="10" rx="2" fill="#64748b"/><text x="345" y="19" fill="#cbd5e1" font-size="11">Scalar S4</text><rect x="425" y="10" width="10" height="10" rx="2" fill="#f472b6"/><text x="440" y="19" fill="#cbd5e1" font-size="11">v8 AVX2+OMP</text></svg>
     </div>
   </div>
 
@@ -89,14 +148,14 @@
       <h2>v7 Shor Quantum Period-Finding (Exact IQFT + Continued Fractions)</h2>
       <table>
         <thead><tr><th>N</th><th>Qubits</th><th>Base / Period</th><th>Factors</th><th>&phi;_est / &phi;_exact</th><th>Time</th><th>Oracle</th></tr></thead>
-        <tbody><tr><td>N=15</td><td>t=8 (12q)</td><td>a=2, r=4</td><td class='ok'>3 &times; 5 = 15</td><td>0.7500 / 0.7500</td><td>0.181 ms</td><td class='ok'>ORACLE PASS</td></tr><tr><td>N=21</td><td>t=9 (14q)</td><td>a=2, r=6</td><td class='ok'>3 &times; 7 = 21</td><td>0.8340 / 0.8333</td><td>1.272 ms</td><td class='ok'>ORACLE PASS</td></tr><tr><td>N=35</td><td>t=10 (16q)</td><td>a=2, r=12</td><td class='ok'>5 &times; 7 = 35</td><td>0.5830 / 0.5833</td><td>3.531 ms</td><td class='ok'>ORACLE PASS</td></tr></tbody>
+        <tbody><tr><td>N=15</td><td>t=8 (12q)</td><td>a=2, r=4</td><td class='ok'>3 &times; 5 = 15</td><td>0.7500 / 0.7500</td><td>0.206 ms</td><td class='ok'>ORACLE PASS</td></tr><tr><td>N=21</td><td>t=9 (14q)</td><td>a=2, r=6</td><td class='ok'>3 &times; 7 = 21</td><td>0.8340 / 0.8333</td><td>1.401 ms</td><td class='ok'>ORACLE PASS</td></tr><tr><td>N=35</td><td>t=10 (16q)</td><td>a=2, r=12</td><td class='ok'>5 &times; 7 = 35</td><td>0.5830 / 0.5833</td><td>4.123 ms</td><td class='ok'>ORACLE PASS</td></tr></tbody>
       </table>
     </div>
     <div class="card">
       <h2>v9 6-Qubit Minimal-Basis LiH VQE (Exact 64x64 Diagonalization)</h2>
       <table>
         <thead><tr><th>Bond R</th><th>E_HF</th><th>E_VQE</th><th>E_exact</th><th>|Error|</th><th>Cost</th><th>Oracle</th></tr></thead>
-        <tbody><tr><td>1.60 &Aring;</td><td>-7.862000 Ha</td><td>-7.8829683146 Ha</td><td>-7.8829683146 Ha</td><td class='ok'>1.24e-14 Ha</td><td>39 iters (106.92 ms)</td><td class='ok'>ORACLE PASS</td></tr><tr><td>2.50 &Aring;</td><td>-7.715000 Ha</td><td>-7.7740077999 Ha</td><td>-7.7740077999 Ha</td><td class='ok'>1.51e-14 Ha</td><td>20 iters (42.48 ms)</td><td class='ok'>ORACLE PASS</td></tr></tbody>
+        <tbody><tr><td>1.60 &Aring;</td><td>-7.862000 Ha</td><td>-7.8829683146 Ha</td><td>-7.8829683146 Ha</td><td class='ok'>1.24e-14 Ha</td><td>39 iters (129.74 ms)</td><td class='ok'>ORACLE PASS</td></tr><tr><td>2.50 &Aring;</td><td>-7.715000 Ha</td><td>-7.7740077999 Ha</td><td>-7.7740077999 Ha</td><td class='ok'>1.51e-14 Ha</td><td>20 iters (50.31 ms)</td><td class='ok'>ORACLE PASS</td></tr></tbody>
       </table>
     </div>
   </div>
@@ -105,14 +164,14 @@
     <h2>v8 1D TFIM 4th-Order Suzuki-Trotter Scaling (n = 8, 12, 16 Qubits)</h2>
     <table>
       <thead><tr><th>Qubits (Amps)</th><th>Integrator</th><th>Scalar</th><th>AVX2+OMP</th><th>Speedup</th><th>L&infin; vs Scalar</th><th>|Norm-1|</th><th>Oracle</th></tr></thead>
-      <tbody><tr><td>n=8 (256)</td><td>S4 (100 steps)</td><td>8.56 ms</td><td>0.82 ms</td><td class='ok'>10.46x</td><td>3.10e-16</td><td>2.39e-13</td><td class='ok'>ORACLE PASS</td></tr><tr><td>n=12 (4,096)</td><td>S4 (40 steps)</td><td>86.87 ms</td><td>4.29 ms</td><td class='ok'>20.28x</td><td>2.17e-16</td><td>6.88e-15</td><td class='ok'>ORACLE PASS</td></tr><tr><td>n=16 (65,536)</td><td>S4 (20 steps)</td><td>886.53 ms</td><td>75.33 ms</td><td class='ok'>11.77x</td><td>1.99e-16</td><td>1.04e-14</td><td class='ok'>ORACLE PASS</td></tr></tbody>
+      <tbody><tr><td>n=8 (256)</td><td>S4 (100 steps)</td><td>8.52 ms</td><td>0.97 ms</td><td class='ok'>8.80x</td><td>3.10e-16</td><td>2.39e-13</td><td class='ok'>ORACLE PASS</td></tr><tr><td>n=12 (4,096)</td><td>S4 (40 steps)</td><td>95.45 ms</td><td>5.29 ms</td><td class='ok'>18.04x</td><td>2.17e-16</td><td>6.88e-15</td><td class='ok'>ORACLE PASS</td></tr><tr><td>n=16 (65,536)</td><td>S4 (20 steps)</td><td>906.50 ms</td><td>114.44 ms</td><td class='ok'>7.92x</td><td>1.99e-16</td><td>1.04e-14</td><td class='ok'>ORACLE PASS</td></tr></tbody>
     </table>
   </div>
 
   <div class="grid">
     <div class="card">
       <h2>v4 Noisy Density-Matrix Kraus Speedup (Scalar vs AVX2+FMA+OMP)</h2>
-      <svg viewBox="0 0 560 270" width="100%" height="270" xmlns="http://www.w3.org/2000/svg"><rect width="560" height="270" rx="10" fill="#0f172a"/><line x1="64" y1="222.0" x2="536" y2="222.0" stroke="#1e293b" stroke-width="1"/><text x="56" y="226.0" text-anchor="end" fill="#94a3b8" font-size="10">0 ms</text><line x1="64" y1="174.5" x2="536" y2="174.5" stroke="#1e293b" stroke-width="1"/><text x="56" y="178.5" text-anchor="end" fill="#94a3b8" font-size="10">223 ms</text><line x1="64" y1="127.0" x2="536" y2="127.0" stroke="#1e293b" stroke-width="1"/><text x="56" y="131.0" text-anchor="end" fill="#94a3b8" font-size="10">446 ms</text><line x1="64" y1="79.5" x2="536" y2="79.5" stroke="#1e293b" stroke-width="1"/><text x="56" y="83.5" text-anchor="end" fill="#94a3b8" font-size="10">669 ms</text><line x1="64" y1="32.0" x2="536" y2="32.0" stroke="#1e293b" stroke-width="1"/><text x="56" y="36.0" text-anchor="end" fill="#94a3b8" font-size="10">892 ms</text><rect x="94.6" y="220.5" width="44.1" height="2.0" rx="4" fill="#64748b"/><rect x="146.7" y="221.8" width="44.1" height="2.0" rx="4" fill="#22c55e"/><text x="142.7" y="212.5" text-anchor="middle" fill="#4ade80" font-size="12" font-weight="700">8.81x</text><text x="142.7" y="248" text-anchor="middle" fill="#cbd5e1" font-size="12">n=6</text><text x="142.7" y="262" text-anchor="middle" fill="#64748b" font-size="10">64x64 rho</text><rect x="251.9" y="187.1" width="44.1" height="34.9" rx="4" fill="#64748b"/><rect x="304.0" y="217.6" width="44.1" height="4.4" rx="4" fill="#22c55e"/><text x="300.0" y="179.1" text-anchor="middle" fill="#4ade80" font-size="12" font-weight="700">7.92x</text><text x="300.0" y="248" text-anchor="middle" fill="#cbd5e1" font-size="12">n=8</text><text x="300.0" y="262" text-anchor="middle" fill="#64748b" font-size="10">256x256 rho</text><rect x="409.3" y="56.8" width="44.1" height="165.2" rx="4" fill="#64748b"/><rect x="461.3" y="209.6" width="44.1" height="12.4" rx="4" fill="#22c55e"/><text x="457.3" y="48.8" text-anchor="middle" fill="#4ade80" font-size="12" font-weight="700">13.31x</text><text x="457.3" y="248" text-anchor="middle" fill="#cbd5e1" font-size="12">n=9</text><text x="457.3" y="262" text-anchor="middle" fill="#64748b" font-size="10">512x512 rho</text><rect x="335" y="10" width="10" height="10" rx="2" fill="#64748b"/><text x="350" y="19" fill="#cbd5e1" font-size="11">Scalar Kraus</text><rect x="435" y="10" width="10" height="10" rx="2" fill="#22c55e"/><text x="450" y="19" fill="#cbd5e1" font-size="11">v4 AVX2+OMP</text></svg>
+      <svg viewBox="0 0 560 270" width="100%" height="270" xmlns="http://www.w3.org/2000/svg"><rect width="560" height="270" rx="10" fill="#0f172a"/><line x1="64" y1="222.0" x2="536" y2="222.0" stroke="#1e293b" stroke-width="1"/><text x="56" y="226.0" text-anchor="end" fill="#94a3b8" font-size="10">0 ms</text><line x1="64" y1="174.5" x2="536" y2="174.5" stroke="#1e293b" stroke-width="1"/><text x="56" y="178.5" text-anchor="end" fill="#94a3b8" font-size="10">235 ms</text><line x1="64" y1="127.0" x2="536" y2="127.0" stroke="#1e293b" stroke-width="1"/><text x="56" y="131.0" text-anchor="end" fill="#94a3b8" font-size="10">470 ms</text><line x1="64" y1="79.5" x2="536" y2="79.5" stroke="#1e293b" stroke-width="1"/><text x="56" y="83.5" text-anchor="end" fill="#94a3b8" font-size="10">705 ms</text><line x1="64" y1="32.0" x2="536" y2="32.0" stroke="#1e293b" stroke-width="1"/><text x="56" y="36.0" text-anchor="end" fill="#94a3b8" font-size="10">941 ms</text><rect x="94.6" y="220.4" width="44.1" height="2.0" rx="4" fill="#64748b"/><rect x="146.7" y="221.8" width="44.1" height="2.0" rx="4" fill="#22c55e"/><text x="142.7" y="212.4" text-anchor="middle" fill="#4ade80" font-size="12" font-weight="700">9.05x</text><text x="142.7" y="248" text-anchor="middle" fill="#cbd5e1" font-size="12">n=6</text><text x="142.7" y="262" text-anchor="middle" fill="#64748b" font-size="10">64x64 rho</text><rect x="251.9" y="182.2" width="44.1" height="39.8" rx="4" fill="#64748b"/><rect x="304.0" y="215.9" width="44.1" height="6.1" rx="4" fill="#22c55e"/><text x="300.0" y="174.2" text-anchor="middle" fill="#4ade80" font-size="12" font-weight="700">6.54x</text><text x="300.0" y="248" text-anchor="middle" fill="#cbd5e1" font-size="12">n=8</text><text x="300.0" y="262" text-anchor="middle" fill="#64748b" font-size="10">256x256 rho</text><rect x="409.3" y="56.8" width="44.1" height="165.2" rx="4" fill="#64748b"/><rect x="461.3" y="209.0" width="44.1" height="13.0" rx="4" fill="#22c55e"/><text x="457.3" y="48.8" text-anchor="middle" fill="#4ade80" font-size="12" font-weight="700">12.70x</text><text x="457.3" y="248" text-anchor="middle" fill="#cbd5e1" font-size="12">n=9</text><text x="457.3" y="262" text-anchor="middle" fill="#64748b" font-size="10">512x512 rho</text><rect x="335" y="10" width="10" height="10" rx="2" fill="#64748b"/><text x="350" y="19" fill="#cbd5e1" font-size="11">Scalar Kraus</text><rect x="435" y="10" width="10" height="10" rx="2" fill="#22c55e"/><text x="450" y="19" fill="#cbd5e1" font-size="11">v4 AVX2+OMP</text></svg>
     </div>
     <div class="card">
       <h2>v6 QAOA Max-Cut Approximation Ratio (p = 1, 2, 3)</h2>
@@ -124,7 +183,7 @@
     <h2>v4 Noisy Density-Matrix Kraus Simulator (Depolarizing + T1 + T2, Frozen v2 CPTP/PSD Oracle)</h2>
     <table>
       <thead><tr><th>Qubits (&rho; Dim)</th><th>Gates / Kraus</th><th>Scalar</th><th>AVX2+OMP</th><th>Speedup</th><th>L&infin; vs Scalar</th><th>min &lambda;(&rho;)</th><th>Purity</th><th>Oracle</th></tr></thead>
-      <tbody><tr><td>n=6 (64x64)</td><td>62 / 18</td><td>7.12 ms</td><td>0.81 ms</td><td class='ok'>8.81x</td><td>1.95e-16</td><td>3.23e-06</td><td>0.6959</td><td class='ok'>ORACLE PASS</td></tr><tr><td>n=8 (256x256)</td><td>83 / 24</td><td>163.72 ms</td><td>20.66 ms</td><td class='ok'>7.92x</td><td>2.09e-16</td><td>1.01e-08</td><td>0.6390</td><td class='ok'>ORACLE PASS</td></tr><tr><td>n=9 (512x512)</td><td>93 / 27</td><td>775.90 ms</td><td>58.30 ms</td><td class='ok'>13.31x</td><td>1.70e-16</td><td>3.37e-10</td><td>0.6026</td><td class='ok'>ORACLE PASS</td></tr></tbody>
+      <tbody><tr><td>n=6 (64x64)</td><td>62 / 18</td><td>7.92 ms</td><td>0.88 ms</td><td class='ok'>9.05x</td><td>1.95e-16</td><td>3.23e-06</td><td>0.6959</td><td class='ok'>ORACLE PASS</td></tr><tr><td>n=8 (256x256)</td><td>83 / 24</td><td>196.93 ms</td><td>30.12 ms</td><td class='ok'>6.54x</td><td>2.09e-16</td><td>1.01e-08</td><td>0.6390</td><td class='ok'>ORACLE PASS</td></tr><tr><td>n=9 (512x512)</td><td>93 / 27</td><td>817.92 ms</td><td>64.41 ms</td><td class='ok'>12.70x</td><td>1.70e-16</td><td>3.37e-10</td><td>0.6026</td><td class='ok'>ORACLE PASS</td></tr></tbody>
     </table>
   </div>
 
@@ -133,14 +192,14 @@
       <h2>v5 50-Qubit MPS Tensor-Network Simulator (Two-Site SVD)</h2>
       <table>
         <thead><tr><th>Benchmark</th><th>Qubits</th><th>&chi; / &chi;_max</th><th>Time</th><th>|Norm-1|</th><th>Max Iso Err</th><th>Check</th><th>Oracle</th></tr></thead>
-        <tbody><tr><td>50q_GHZ</td><td>50</td><td>2 / 16</td><td>0.102 ms</td><td>2.22e-16</td><td>0.00e+00</td><td>&lt;Z0 Z49&gt;=1.000000</td><td class='ok'>ORACLE PASS</td></tr><tr><td>50q_BrickWall_chi16</td><td>50</td><td>8 / 16</td><td>12.643 ms</td><td>1.11e-15</td><td>1.03e-15</td><td>&lt;Z0 Z49&gt;=0.000236</td><td class='ok'>ORACLE PASS</td></tr><tr><td>12q_DenseCrossCheck</td><td>12</td><td>4 / 64</td><td>1.135 ms</td><td>4.44e-16</td><td>4.45e-16</td><td>L&infin;=2.93e-16</td><td class='ok'>ORACLE PASS</td></tr></tbody>
+        <tbody><tr><td>50q_GHZ</td><td>50</td><td>2 / 16</td><td>0.062 ms</td><td>2.22e-16</td><td>0.00e+00</td><td>&lt;Z0 Z49&gt;=1.000000</td><td class='ok'>ORACLE PASS</td></tr><tr><td>50q_BrickWall_chi16</td><td>50</td><td>8 / 16</td><td>9.146 ms</td><td>1.11e-15</td><td>1.03e-15</td><td>&lt;Z0 Z49&gt;=0.000236</td><td class='ok'>ORACLE PASS</td></tr><tr><td>12q_DenseCrossCheck</td><td>12</td><td>4 / 64</td><td>0.782 ms</td><td>4.44e-16</td><td>4.45e-16</td><td>L&infin;=2.93e-16</td><td class='ok'>ORACLE PASS</td></tr></tbody>
       </table>
     </div>
     <div class="card">
       <h2>v6 QAOA Max-Cut Optimizer (Exact Brute-Force Oracle)</h2>
       <table>
         <thead><tr><th>Graph</th><th>Depth</th><th>&lt;C&gt;</th><th>C_opt</th><th>Ratio</th><th>Time</th><th>Oracle</th></tr></thead>
-        <tbody><tr><td>Petersen-10</td><td>p=1</td><td>10.3868</td><td>12.0</td><td class='ok'>0.8656</td><td>12.63 ms</td><td class='ok'>ORACLE PASS</td></tr><tr><td>Petersen-10</td><td>p=2</td><td>11.1053</td><td>12.0</td><td class='ok'>0.9254</td><td>48.10 ms</td><td class='ok'>ORACLE PASS</td></tr><tr><td>Petersen-10</td><td>p=3</td><td>11.7236</td><td>12.0</td><td class='ok'>0.9770</td><td>115.71 ms</td><td class='ok'>ORACLE PASS</td></tr><tr><td>3-Regular-12</td><td>p=1</td><td>12.4641</td><td>16.0</td><td class='ok'>0.7790</td><td>38.77 ms</td><td class='ok'>ORACLE PASS</td></tr><tr><td>3-Regular-12</td><td>p=2</td><td>14.2529</td><td>16.0</td><td class='ok'>0.8908</td><td>214.30 ms</td><td class='ok'>ORACLE PASS</td></tr><tr><td>3-Regular-12</td><td>p=3</td><td>15.2130</td><td>16.0</td><td class='ok'>0.9508</td><td>529.27 ms</td><td class='ok'>ORACLE PASS</td></tr></tbody>
+        <tbody><tr><td>Petersen-10</td><td>p=1</td><td>10.3868</td><td>12.0</td><td class='ok'>0.8656</td><td>8.33 ms</td><td class='ok'>ORACLE PASS</td></tr><tr><td>Petersen-10</td><td>p=2</td><td>11.1053</td><td>12.0</td><td class='ok'>0.9254</td><td>48.55 ms</td><td class='ok'>ORACLE PASS</td></tr><tr><td>Petersen-10</td><td>p=3</td><td>11.7236</td><td>12.0</td><td class='ok'>0.9770</td><td>145.55 ms</td><td class='ok'>ORACLE PASS</td></tr><tr><td>3-Regular-12</td><td>p=1</td><td>12.4641</td><td>16.0</td><td class='ok'>0.7790</td><td>71.74 ms</td><td class='ok'>ORACLE PASS</td></tr><tr><td>3-Regular-12</td><td>p=2</td><td>14.2529</td><td>16.0</td><td class='ok'>0.8908</td><td>295.69 ms</td><td class='ok'>ORACLE PASS</td></tr><tr><td>3-Regular-12</td><td>p=3</td><td>15.2130</td><td>16.0</td><td class='ok'>0.9508</td><td>604.19 ms</td><td class='ok'>ORACLE PASS</td></tr></tbody>
       </table>
     </div>
   </div>
@@ -148,7 +207,7 @@
   <div class="grid">
     <div class="card">
       <h2>v1 Statevector Scaling: v0 Scalar vs v1 AVX2+FMA+OpenMP</h2>
-      <svg viewBox="0 0 560 270" width="100%" height="270" xmlns="http://www.w3.org/2000/svg"><rect width="560" height="270" rx="10" fill="#0f172a"/><line x1="64" y1="222.0" x2="536" y2="222.0" stroke="#1e293b" stroke-width="1"/><text x="56" y="226.0" text-anchor="end" fill="#94a3b8" font-size="10">0 ms</text><line x1="64" y1="174.5" x2="536" y2="174.5" stroke="#1e293b" stroke-width="1"/><text x="56" y="178.5" text-anchor="end" fill="#94a3b8" font-size="10">3175 ms</text><line x1="64" y1="127.0" x2="536" y2="127.0" stroke="#1e293b" stroke-width="1"/><text x="56" y="131.0" text-anchor="end" fill="#94a3b8" font-size="10">6349 ms</text><line x1="64" y1="79.5" x2="536" y2="79.5" stroke="#1e293b" stroke-width="1"/><text x="56" y="83.5" text-anchor="end" fill="#94a3b8" font-size="10">9524 ms</text><line x1="64" y1="32.0" x2="536" y2="32.0" stroke="#1e293b" stroke-width="1"/><text x="56" y="36.0" text-anchor="end" fill="#94a3b8" font-size="10">12698 ms</text><rect x="94.6" y="219.7" width="44.1" height="2.3" rx="4" fill="#64748b"/><rect x="146.7" y="221.6" width="44.1" height="2.0" rx="4" fill="#38bdf8"/><text x="142.7" y="211.7" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="700">5.40x</text><text x="142.7" y="248" text-anchor="middle" fill="#cbd5e1" font-size="12">n=14</text><text x="142.7" y="262" text-anchor="middle" fill="#64748b" font-size="10">16,384 amps</text><rect x="251.9" y="182.9" width="44.1" height="39.1" rx="4" fill="#64748b"/><rect x="304.0" y="218.1" width="44.1" height="3.9" rx="4" fill="#38bdf8"/><text x="300.0" y="174.9" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="700">10.01x</text><text x="300.0" y="248" text-anchor="middle" fill="#cbd5e1" font-size="12">n=18</text><text x="300.0" y="262" text-anchor="middle" fill="#64748b" font-size="10">262,144 amps</text><rect x="409.3" y="56.8" width="44.1" height="165.2" rx="4" fill="#64748b"/><rect x="461.3" y="209.5" width="44.1" height="12.5" rx="4" fill="#38bdf8"/><text x="457.3" y="48.8" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="700">13.21x</text><text x="457.3" y="248" text-anchor="middle" fill="#cbd5e1" font-size="12">n=20</text><text x="457.3" y="262" text-anchor="middle" fill="#64748b" font-size="10">1,048,576 amps</text><rect x="340" y="10" width="10" height="10" rx="2" fill="#64748b"/><text x="355" y="19" fill="#cbd5e1" font-size="11">v0 Scalar FP64</text><rect x="445" y="10" width="10" height="10" rx="2" fill="#38bdf8"/><text x="460" y="19" fill="#cbd5e1" font-size="11">v1 AVX2+OMP</text></svg>
+      <svg viewBox="0 0 560 270" width="100%" height="270" xmlns="http://www.w3.org/2000/svg"><rect width="560" height="270" rx="10" fill="#0f172a"/><line x1="64" y1="222.0" x2="536" y2="222.0" stroke="#1e293b" stroke-width="1"/><text x="56" y="226.0" text-anchor="end" fill="#94a3b8" font-size="10">0 ms</text><line x1="64" y1="174.5" x2="536" y2="174.5" stroke="#1e293b" stroke-width="1"/><text x="56" y="178.5" text-anchor="end" fill="#94a3b8" font-size="10">3205 ms</text><line x1="64" y1="127.0" x2="536" y2="127.0" stroke="#1e293b" stroke-width="1"/><text x="56" y="131.0" text-anchor="end" fill="#94a3b8" font-size="10">6410 ms</text><line x1="64" y1="79.5" x2="536" y2="79.5" stroke="#1e293b" stroke-width="1"/><text x="56" y="83.5" text-anchor="end" fill="#94a3b8" font-size="10">9615 ms</text><line x1="64" y1="32.0" x2="536" y2="32.0" stroke="#1e293b" stroke-width="1"/><text x="56" y="36.0" text-anchor="end" fill="#94a3b8" font-size="10">12820 ms</text><rect x="94.6" y="219.8" width="44.1" height="2.2" rx="4" fill="#64748b"/><rect x="146.7" y="221.6" width="44.1" height="2.0" rx="4" fill="#38bdf8"/><text x="142.7" y="211.8" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="700">5.16x</text><text x="142.7" y="248" text-anchor="middle" fill="#cbd5e1" font-size="12">n=14</text><text x="142.7" y="262" text-anchor="middle" fill="#64748b" font-size="10">16,384 amps</text><rect x="251.9" y="184.3" width="44.1" height="37.7" rx="4" fill="#64748b"/><rect x="304.0" y="217.9" width="44.1" height="4.1" rx="4" fill="#38bdf8"/><text x="300.0" y="176.3" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="700">9.30x</text><text x="300.0" y="248" text-anchor="middle" fill="#cbd5e1" font-size="12">n=18</text><text x="300.0" y="262" text-anchor="middle" fill="#64748b" font-size="10">262,144 amps</text><rect x="409.3" y="56.8" width="44.1" height="165.2" rx="4" fill="#64748b"/><rect x="461.3" y="208.2" width="44.1" height="13.8" rx="4" fill="#38bdf8"/><text x="457.3" y="48.8" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="700">12.01x</text><text x="457.3" y="248" text-anchor="middle" fill="#cbd5e1" font-size="12">n=20</text><text x="457.3" y="262" text-anchor="middle" fill="#64748b" font-size="10">1,048,576 amps</text><rect x="340" y="10" width="10" height="10" rx="2" fill="#64748b"/><text x="355" y="19" fill="#cbd5e1" font-size="11">v0 Scalar FP64</text><rect x="445" y="10" width="10" height="10" rx="2" fill="#38bdf8"/><text x="460" y="19" fill="#cbd5e1" font-size="11">v1 AVX2+OMP</text></svg>
     </div>
     <div class="card">
       <h2>v3 Planar Surface-Code QEC Sub-Threshold Suppression</h2>
@@ -160,7 +219,7 @@
     <h2>v1 Statevector Benchmark (20-Layer QFT / Entangling Circuit)</h2>
     <table>
       <thead><tr><th>Qubits (Amplitudes)</th><th>Gates</th><th>v0 Scalar</th><th>v1 AVX2+OMP</th><th>Speedup</th><th>L&infin; vs v0</th><th>|Norm - 1|</th></tr></thead>
-      <tbody><tr><td>n=14 (16,384)</td><td>1570</td><td>152.64 ms</td><td>28.29 ms</td><td class='ok'>5.40x</td><td>6.80e-17</td><td>4.17e-14</td></tr><tr><td>n=18 (262,144)</td><td>1690</td><td>2609.91 ms</td><td>260.67 ms</td><td class='ok'>10.01x</td><td>1.91e-17</td><td>3.64e-14</td></tr><tr><td>n=20 (1,048,576)</td><td>1750</td><td>11041.99 ms</td><td>836.14 ms</td><td class='ok'>13.21x</td><td>1.11e-17</td><td>6.02e-14</td></tr></tbody>
+      <tbody><tr><td>n=14 (16,384)</td><td>1570</td><td>145.72 ms</td><td>28.24 ms</td><td class='ok'>5.16x</td><td>6.80e-17</td><td>4.17e-14</td></tr><tr><td>n=18 (262,144)</td><td>1690</td><td>2545.13 ms</td><td>273.77 ms</td><td class='ok'>9.30x</td><td>1.91e-17</td><td>3.64e-14</td></tr><tr><td>n=20 (1,048,576)</td><td>1750</td><td>11147.71 ms</td><td>928.21 ms</td><td class='ok'>12.01x</td><td>1.11e-17</td><td>6.02e-14</td></tr></tbody>
     </table>
   </div>
 
@@ -169,7 +228,7 @@
       <h2>v2 Bit-Packed AVX2/uint64 CHP Stabilizer</h2>
       <table>
         <thead><tr><th>Qubits</th><th>Depth</th><th>GHZ + Measure</th><th>Clifford</th><th>Status</th></tr></thead>
-        <tbody><tr><td>n=64</td><td>10</td><td>0.087 ms</td><td>0.313 ms</td><td class='ok'>PASS</td></tr><tr><td>n=256</td><td>10</td><td>1.278 ms</td><td>4.567 ms</td><td class='ok'>PASS</td></tr><tr><td>n=1024</td><td>10</td><td>44.580 ms</td><td>76.290 ms</td><td class='ok'>PASS</td></tr></tbody>
+        <tbody><tr><td>n=64</td><td>10</td><td>0.070 ms</td><td>0.391 ms</td><td class='ok'>PASS</td></tr><tr><td>n=256</td><td>10</td><td>1.295 ms</td><td>4.828 ms</td><td class='ok'>PASS</td></tr><tr><td>n=1024</td><td>10</td><td>45.704 ms</td><td>74.676 ms</td><td class='ok'>PASS</td></tr></tbody>
       </table>
     </div>
     <div class="card">

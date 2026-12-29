@@ -15,9 +15,9 @@ from northstar_quantum import NorthStarQuantum
 def main() -> int:
     ns = NorthStarQuantum()
 
-    assert ns.version == "3.0.0", f"Expected version 3.0.0, got {ns.version}"
-    assert ns.abi_version == 3, f"Expected ABI version 3, got {ns.abi_version}"
-    print(f"[PASS] ABI version={ns.abi_version}, version={ns.version}")
+    assert ns.version in ("3.0.0", "4.0.0"), f"Unexpected version: {ns.version}"
+    assert ns.abi_version >= 3, f"Expected ABI version >= 3, got {ns.abi_version}"
+    print(f"[PASS] ABI version={ns.abi_version}, version={ns.version} (v3 backwards-compat)")
 
     # 1. Shor quantum period-finding factorization for N = 15, 21, 35
     for n, t_anc, exp_p, exp_q in ((15, 8, 3, 5), (21, 9, 3, 7), (35, 10, 5, 7)):

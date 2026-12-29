@@ -3,6 +3,7 @@
 #include "oracle/quantum_oracle.hpp"
 #include "oracle/quantum_v2_oracle.hpp"
 #include "oracle/quantum_v3_oracle.hpp"
+#include "oracle/quantum_v4_oracle.hpp"
 #include "solvers/v1_avx2_omp_statevec.hpp"
 #include "solvers/v2_stabilizer_chp.hpp"
 #include "solvers/v3_vqe_and_qec.hpp"
@@ -12,6 +13,9 @@
 #include "solvers/v7_qpe_shor.hpp"
 #include "solvers/v8_trotter_ising.hpp"
 #include "solvers/v9_vqe_6qubit_lih.hpp"
+#include "solvers/v10_qml_param_shift.hpp"
+#include "solvers/v11_clifford_t_synth.hpp"
+#include "solvers/v12_lindblad_rk4.hpp"
 
 #include <chrono>
 #include <cmath>
@@ -24,11 +28,11 @@
 extern "C" {
 
 const char* ns_quantum_version(void) {
-    return "3.0.0";
+    return "4.0.0";
 }
 
 int32_t ns_quantum_abi_version(void) {
-    return 3;
+    return 4;
 }
 
 int32_t ns_quantum_ghz_statevec(
@@ -326,6 +330,106 @@ int32_t ns_quantum_vqe_6q_lih(
         return res.oracle_passed ? 0 : -3;
     } catch (const std::exception&) {
         return -1;
+    }
+}
+
+// ----------------------------------------------------------------------------
+// v4.0.0 C ABI Exports
+// ----------------------------------------------------------------------------
+
+int32_t ns_quantum_qml_param_shift(
+    int32_t n_layers,
+    int32_t n_train,
+    int32_t n_test,
+    int32_t epochs,
+    uint64_t seed,
+    double* out_train_acc,
+    double* out_test_acc,
+    double* out_final_loss,
+    double* out_max_grad_err,
+    double* out_ms,
+    int32_t* out_oracle_passed) {
+    if (n_layers < 1 || n_layers > 6 || n_train < 4 || n_test < 4 || epochs < 1 || epochs > 500) {
+        return -1;
+    }
+    try {
+        const auto res = ns_quantum::v10::run_qml_param_shift_classifier(
+            n_layers, n_train, n_test, epochs, seed);
+        if (out_train_acc) *out_train_acc = res.train_accuracy;
+        if (out_test_acc) *out_test_acc = res.test_accuracy;
+        if (out_final_loss) *out_final_loss = res.final_loss;
+        if (out_max_grad_err) *out_max_grad_err = res.max_grad_err_vs_analytical;
+        if (out_ms) *out_ms = res.elapsed_ms;
+        if (out_oracle_passed) *out_oracle_passed = res.oracle_passed ? 1 : 0;
+        return res.oracle_passed ? 0 : -3;
+    } catch (const std::exception&) {
+        return -2;
+    }
+}
+
+int32_t ns_quantum_clifford_t_synth(
+    double target_theta,
+    double target_eps,
+    int32_t* out_t_count,
+    int32_t* out_total_gates,
+    double* out_spectral_err,
+    double* out_unitarity_err,
+    double* out_ms,
+    int32_t* out_oracle_passed) {
+    if (!std::isfinite(target_theta) || !std::isfinite(target_eps) ||
+        target_eps <= 1e-10 || target_eps > 1e-2) {
+        return -1;
+    }
+    try {
+        const auto res = ns_quantum::v11::synthesize_rz(target_theta, target_eps);
+        if (out_t_count) *out_t_count = res.opt_t_count;
+        if (out_total_gates) *out_total_gates = res.opt_total_gates;
+        if (out_spectral_err) *out_spectral_err = res.spectral_err;
+        if (out_unitarity_err) *out_unitarity_err = res.unitarity_err;
+        if (out_ms) *out_ms = res.elapsed_ms;
+        if (out_oracle_passed) *out_oracle_passed = res.oracle_passed ? 1 : 0;
+        return res.oracle_passed ? 0 : -3;
+    } catch (const std::exception&) {
+        return -2;
+    }
+}
+
+int32_t ns_quantum_lindblad_rk4(
+    int32_t n_qubits,
+    double omega_z,
+    double omega_x,
+    double J,
+    double gamma1,
+    double gamma_phi,
+    double total_time,
+    int32_t steps,
+    double* out_purity,
+    double* out_fidelity,
+    double* out_trace_err,
+    double* out_ref_err,
+    double* out_ms,
+    int32_t* out_oracle_passed) {
+    if (n_qubits < 1 || n_qubits > 5 || steps < 1 || total_time < 0.0 ||
+        gamma1 < 0.0 || gamma_phi < 0.0) {
+        return -1;
+    }
+    try {
+        const auto res = (n_qubits == 1)
+            ? ns_quantum::v12::run_lindblad_t1_t2_1q(omega_z, gamma1, gamma_phi, total_time, steps)
+            : ns_quantum::v12::run_lindblad_multiqubit(
+                  "cabi_lindblad", n_qubits, omega_z, omega_x, J, gamma1, gamma_phi,
+                  total_time, steps, true);
+        if (out_purity) *out_purity = res.purity;
+        if (out_fidelity) *out_fidelity = res.target_fidelity;
+        if (out_trace_err) *out_trace_err = res.trace_err;
+        if (out_ref_err) {
+            *out_ref_err = (n_qubits == 1) ? res.linf_vs_exact : res.linf_vs_scalar;
+        }
+        if (out_ms) *out_ms = res.avx2_omp_ms;
+        if (out_oracle_passed) *out_oracle_passed = res.oracle_passed ? 1 : 0;
+        return res.oracle_passed ? 0 : -3;
+    } catch (const std::exception&) {
+        return -2;
     }
 }
 

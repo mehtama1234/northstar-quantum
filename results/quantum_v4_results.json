@@ -1,0 +1,51 @@
+{
+  "version": "4.0.0",
+  "measured_on_silicon": true,
+  "gpu_measured": false,
+  "omp_threads": 4,
+  "all_gates_passed": true,
+  "qml_vqc_training": {
+    "n_qubits": 6,
+    "n_layers": 3,
+    "n_params": 36,
+    "n_train": 64,
+    "n_test": 64,
+    "epochs": 35,
+    "initial_loss": 0.512045,
+    "final_loss": 0.175830,
+    "train_accuracy": 1.000000,
+    "test_accuracy": 1.000000,
+    "max_grad_err_vs_analytical": 3.443e-16,
+    "max_grad_err_vs_param_shift": 3.209e-16,
+    "max_grad_err_vs_fd4": 3.347e-12,
+    "elapsed_ms": 155.346,
+    "oracle_passed": true
+  },
+  "qml_batch_speedup_benchmarks": [
+    {"batch_size": 64, "scalar_ms": 30.232, "avx2_omp_ms": 4.301, "speedup": 7.029, "linf_vs_scalar": 3.816e-17, "oracle_passed": true},
+    {"batch_size": 128, "scalar_ms": 58.725, "avx2_omp_ms": 8.584, "speedup": 6.841, "linf_vs_scalar": 3.469e-17, "oracle_passed": true}
+  ],
+  "clifford_t_benchmarks": [
+    {"label": "pi/7", "target_theta": 0.44879895, "raw_t_count": 63, "opt_t_count": 61, "raw_total_gates": 277, "opt_total_gates": 276, "spectral_err": 9.247e-07, "unitarity_err": 1.646e-17, "elapsed_ms": 2.446, "oracle_passed": true},
+    {"label": "pi/12", "target_theta": 0.26179939, "raw_t_count": 64, "opt_t_count": 64, "raw_total_gates": 284, "opt_total_gates": 284, "spectral_err": 9.705e-07, "unitarity_err": 1.570e-16, "elapsed_ms": 7.513, "oracle_passed": true},
+    {"label": "1.0", "target_theta": 1.00000000, "raw_t_count": 63, "opt_t_count": 61, "raw_total_gates": 291, "opt_total_gates": 280, "spectral_err": 6.962e-07, "unitarity_err": 1.118e-16, "elapsed_ms": 8.688, "oracle_passed": true},
+    {"label": "sqrt(2)", "target_theta": 1.41421356, "raw_t_count": 64, "opt_t_count": 64, "raw_total_gates": 283, "opt_total_gates": 283, "spectral_err": 6.806e-07, "unitarity_err": 3.036e-17, "elapsed_ms": 5.936, "oracle_passed": true},
+    {"label": "0.123456", "target_theta": 0.12345600, "raw_t_count": 60, "opt_t_count": 60, "raw_total_gates": 276, "opt_total_gates": 276, "spectral_err": 8.521e-07, "unitarity_err": 2.797e-17, "elapsed_ms": 1.381, "oracle_passed": true}
+  ],
+  "clifford_t_batch_throughput": {
+    "n_angles": 24,
+    "scalar_ms": 115.489,
+    "omp_ms": 39.488,
+    "speedup": 2.925,
+    "avg_t_count": 61.50,
+    "angles_per_sec_omp": 607.8,
+    "all_passed": true
+  },
+  "lindblad_rk4_benchmarks": [
+    {"name": "1q_T1_T2_Relaxation", "n_qubits": 1, "dim": 2, "total_time": 2.000, "steps": 400, "scalar_ms": 0.094, "avx2_omp_ms": 0.094, "speedup": 1.000, "linf_vs_scalar": 0.000e+00, "linf_vs_exact": 7.262e-12, "trace_err": 2.221e-16, "hermiticity_err": 4.091e-18, "min_eigenvalue": 2.146e-01, "purity": 0.662907, "target_fidelity": 0.306177, "oracle_passed": true},
+    {"name": "2q_Bell_Decoherence", "n_qubits": 2, "dim": 4, "total_time": 1.000, "steps": 200, "scalar_ms": 0.291, "avx2_omp_ms": 0.247, "speedup": 1.181, "linf_vs_scalar": 1.735e-18, "linf_vs_exact": -1.000e+00, "trace_err": 0.000e+00, "hermiticity_err": 0.000e+00, "min_eigenvalue": 5.994e-02, "purity": 0.570620, "target_fidelity": 0.431632, "oracle_passed": true},
+    {"name": "3q_GHZ_Dephasing", "n_qubits": 3, "dim": 8, "total_time": 1.200, "steps": 240, "scalar_ms": 1.858, "avx2_omp_ms": 0.697, "speedup": 2.667, "linf_vs_scalar": 0.000e+00, "linf_vs_exact": -1.000e+00, "trace_err": 2.220e-16, "hermiticity_err": 0.000e+00, "min_eigenvalue": 0.000e+00, "purity": 0.582649, "target_fidelity": 0.703285, "oracle_passed": true},
+    {"name": "4q_Damped_Rabi", "n_qubits": 4, "dim": 16, "total_time": 0.800, "steps": 200, "scalar_ms": 14.054, "avx2_omp_ms": 11.951, "speedup": 1.176, "linf_vs_scalar": 1.110e-16, "linf_vs_exact": -1.000e+00, "trace_err": 6.661e-16, "hermiticity_err": 3.622e-17, "min_eigenvalue": 9.192e-07, "purity": 0.683638, "target_fidelity": 0.528608, "oracle_passed": true},
+    {"name": "5q_Open_SpinChain", "n_qubits": 5, "dim": 32, "total_time": 0.500, "steps": 120, "scalar_ms": 76.187, "avx2_omp_ms": 32.090, "speedup": 2.374, "linf_vs_scalar": 3.103e-17, "linf_vs_exact": -1.000e+00, "trace_err": 4.441e-16, "hermiticity_err": 4.525e-17, "min_eigenvalue": 3.418e-10, "purity": 0.745076, "target_fidelity": 0.712626, "oracle_passed": true}
+  ]
+}

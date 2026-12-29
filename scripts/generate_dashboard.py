@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Audit quantum_v1/v2/v3_results.json and generate Zero-CDN site/index.html."""
+"""Audit quantum_v1/v2/v3/v4_results.json and generate Zero-CDN site/index.html."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 RESULTS_V1_PATH = REPO_ROOT / "results" / "quantum_v1_results.json"
 RESULTS_V2_PATH = REPO_ROOT / "results" / "quantum_v2_results.json"
 RESULTS_V3_PATH = REPO_ROOT / "results" / "quantum_v3_results.json"
+RESULTS_V4_PATH = REPO_ROOT / "results" / "quantum_v4_results.json"
 SITE_PATH = REPO_ROOT / "site" / "index.html"
 
 
@@ -128,6 +129,134 @@ def audit_v3_results(data: dict) -> None:
     for r in vqe6:
         assert r["oracle_passed"] is True
         assert r["abs_error_ha"] < 1e-6
+
+
+def audit_v4_results(data: dict) -> None:
+    assert data.get("version") == "4.0.0"
+    assert data.get("measured_on_silicon") is True
+    assert data.get("gpu_measured") is False
+    assert data.get("all_gates_passed") is True
+
+    qml = data["qml_vqc_training"]
+    assert qml["oracle_passed"] is True
+    assert qml["train_accuracy"] >= 0.95
+    assert qml["test_accuracy"] >= 0.95
+    assert qml["max_grad_err_vs_analytical"] < 1e-12
+    assert qml["max_grad_err_vs_param_shift"] < 1e-12
+
+    qbatch = data["qml_batch_speedup_benchmarks"]
+    assert len(qbatch) >= 2
+    for r in qbatch:
+        assert r["oracle_passed"] is True
+        assert r["linf_vs_scalar"] < 1e-12
+        assert r["speedup"] > 1.5
+
+    ct = data["clifford_t_benchmarks"]
+    assert len(ct) >= 5
+    for r in ct:
+        assert r["oracle_passed"] is True
+        assert r["spectral_err"] < 1e-5
+        assert r["unitarity_err"] < 1e-14
+
+    ctb = data["clifford_t_batch_throughput"]
+    assert ctb["all_passed"] is True
+
+    lb = data["lindblad_rk4_benchmarks"]
+    assert len(lb) >= 4
+    lb1 = next(r for r in lb if r["n_qubits"] == 1)
+    assert lb1["oracle_passed"] is True
+    assert lb1["linf_vs_exact"] < 1e-11
+    for r in lb:
+        assert r["oracle_passed"] is True
+        assert r["trace_err"] < 1e-14
+        assert r["hermiticity_err"] < 1e-14
+        assert r["min_eigenvalue"] >= -1e-14
+        if r["n_qubits"] >= 2:
+            assert r["linf_vs_scalar"] < 1e-12
+
+
+def build_v4_clifford_t_svg(rows: list[dict]) -> str:
+    w, h = 560, 260
+    pad_l, pad_r, pad_t, pad_b = 58, 24, 34, 48
+    plot_w = w - pad_l - pad_r
+    plot_h = h - pad_t - pad_b
+    max_t = max(max(r["opt_t_count"] for r in rows), 72)
+
+    bars = []
+    step = plot_w / len(rows)
+    bw = min(56.0, step * 0.56)
+    for idx, r in enumerate(rows):
+        cx = pad_l + step * (idx + 0.5)
+        bh = (r["opt_t_count"] / max_t) * plot_h
+        y = pad_t + plot_h - bh
+        bars.append(
+            f'<rect x="{cx - bw / 2:.1f}" y="{y:.1f}" width="{bw:.1f}" height="{bh:.1f}" '
+            f'rx="5" fill="#fbbf24" opacity="0.9"/>'
+            f'<text x="{cx:.1f}" y="{y - 16:.1f}" fill="#fef3c7" font-size="11" '
+            f'font-weight="700" text-anchor="middle">T={r["opt_t_count"]}</text>'
+            f'<text x="{cx:.1f}" y="{y - 4:.1f}" fill="#38bdf8" font-size="10" '
+            f'text-anchor="middle">{r["spectral_err"]:.1e}</text>'
+            f'<text x="{cx:.1f}" y="{pad_t + plot_h + 18}" fill="#cbd5e1" font-size="11" '
+            f'text-anchor="middle">Rz({r["label"]})</text>'
+        )
+
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="100%" '
+        f'style="max-width:{w}px;background:#0f172a;border-radius:10px">'
+        f'<text x="{w/2:.1f}" y="20" fill="#f8fafc" font-size="13" font-weight="600" '
+        f'text-anchor="middle">v11 Ross-Selinger Clifford+T T-Count &amp; Spectral Error (&lt; 1e-6)</text>'
+        f'<line x1="{pad_l}" y1="{pad_t + plot_h}" x2="{w - pad_r}" y2="{pad_t + plot_h}" stroke="#475569"/>'
+        f'<line x1="{pad_l}" y1="{pad_t}" x2="{pad_l}" y2="{pad_t + plot_h}" stroke="#475569"/>'
+        + "".join(bars)
+        + f'<text x="{w/2:.1f}" y="{h - 8}" fill="#94a3b8" font-size="11" text-anchor="middle">'
+        f'Target Angle &theta; (exact {{H, S, T}}, unitarity &lt; 1e-14)</text>'
+        f"</svg>"
+    )
+
+
+def build_v4_speedup_svg(v4: dict) -> str:
+    w, h = 560, 260
+    pad_l, pad_r, pad_t, pad_b = 58, 24, 34, 48
+    plot_w = w - pad_l - pad_r
+    plot_h = h - pad_t - pad_b
+
+    items = [
+        ("v10 QML N=64", v4["qml_batch_speedup_benchmarks"][0]["speedup"], "#38bdf8"),
+        ("v10 QML N=128", v4["qml_batch_speedup_benchmarks"][-1]["speedup"], "#0ea5e9"),
+        ("v11 CT 24-ang", v4["clifford_t_batch_throughput"]["speedup"], "#fbbf24"),
+        ("v12 3q GHZ", next(r for r in v4["lindblad_rk4_benchmarks"] if r["n_qubits"] == 3)["speedup"], "#34d399"),
+        ("v12 5q Chain", next(r for r in v4["lindblad_rk4_benchmarks"] if r["n_qubits"] == 5)["speedup"], "#10b981"),
+    ]
+    max_sp = max(max(x[1] for x in items), 2.0) * 1.18
+
+    bars = []
+    step = plot_w / len(items)
+    bw = min(56.0, step * 0.56)
+    for idx, (lbl, sp, color) in enumerate(items):
+        cx = pad_l + step * (idx + 0.5)
+        bh = (sp / max_sp) * plot_h
+        y = pad_t + plot_h - bh
+        bars.append(
+            f'<rect x="{cx - bw / 2:.1f}" y="{y:.1f}" width="{bw:.1f}" height="{bh:.1f}" '
+            f'rx="5" fill="{color}" opacity="0.92"/>'
+            f'<text x="{cx:.1f}" y="{y - 6:.1f}" fill="#f8fafc" font-size="11" '
+            f'font-weight="700" text-anchor="middle">{sp:.2f}x</text>'
+            f'<text x="{cx:.1f}" y="{pad_t + plot_h + 18}" fill="#cbd5e1" font-size="10.5" '
+            f'text-anchor="middle">{lbl}</text>'
+        )
+
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="100%" '
+        f'style="max-width:{w}px;background:#0f172a;border-radius:10px">'
+        f'<text x="{w/2:.1f}" y="20" fill="#f8fafc" font-size="13" font-weight="600" '
+        f'text-anchor="middle">v4.0.0 Silicon Speedups (AVX2+FMA+OpenMP vs Scalar Baseline)</text>'
+        f'<line x1="{pad_l}" y1="{pad_t + plot_h}" x2="{w - pad_r}" y2="{pad_t + plot_h}" stroke="#475569"/>'
+        f'<line x1="{pad_l}" y1="{pad_t}" x2="{pad_l}" y2="{pad_t + plot_h}" stroke="#475569"/>'
+        + "".join(bars)
+        + f'<text x="{w/2:.1f}" y="{h - 8}" fill="#94a3b8" font-size="11" text-anchor="middle">'
+        f'Engine Benchmark (all verified &lt; 1e-12 vs scalar / oracle)</text>'
+        f"</svg>"
+    )
 
 
 def build_trotter_conv_svg(conv: dict) -> str:
@@ -500,10 +629,14 @@ def main() -> int:
     v1 = json.loads(RESULTS_V1_PATH.read_text(encoding="utf-8"))
     v2 = json.loads(RESULTS_V2_PATH.read_text(encoding="utf-8"))
     v3 = json.loads(RESULTS_V3_PATH.read_text(encoding="utf-8"))
+    v4 = json.loads(RESULTS_V4_PATH.read_text(encoding="utf-8"))
     audit_v1_results(v1)
     audit_v2_results(v2)
     audit_v3_results(v3)
+    audit_v4_results(v4)
 
+    v4_ct_svg = build_v4_clifford_t_svg(v4["clifford_t_benchmarks"])
+    v4_sp_svg = build_v4_speedup_svg(v4)
     trotter_conv_svg = build_trotter_conv_svg(v3["trotter_convergence"])
     trotter_scale_svg = build_trotter_scale_svg(v3["trotter_scaling_benchmarks"])
     dm_svg = build_dm_svg(v2["noisy_density_matrix_benchmarks"])
@@ -512,6 +645,14 @@ def main() -> int:
     qec_svg = build_qec_svg(v1["surface_code_qec"])
 
     # KPI highlights
+    qml_tr = v4["qml_vqc_training"]
+    qml_b64 = v4["qml_batch_speedup_benchmarks"][0]
+    ct_rows_data = v4["clifford_t_benchmarks"]
+    ct_max_err = max(r["spectral_err"] for r in ct_rows_data)
+    ct_min_t = min(r["opt_t_count"] for r in ct_rows_data)
+    ct_max_t = max(r["opt_t_count"] for r in ct_rows_data)
+    lb1 = next(r for r in v4["lindblad_rk4_benchmarks"] if r["n_qubits"] == 1)
+    lb5 = next(r for r in v4["lindblad_rk4_benchmarks"] if r["n_qubits"] == 5)
     shor35 = next(r for r in v3["shor_benchmarks"] if r["N"] == 35)
     tf16 = next(r for r in v3["trotter_scaling_benchmarks"] if r["n_qubits"] == 16)
     s4_min = min(s["l2_error"] for s in v3["trotter_convergence"]["samples"] if s["order"] == 4)
@@ -525,6 +666,37 @@ def main() -> int:
     row20 = next(r for r in v1["statevector_benchmarks"] if r["n_qubits"] == 20)
     stab1024 = next(r for r in v1["stabilizer_benchmarks"] if r["n_qubits"] == 1024)
     vqe0735 = next(r for r in v1["vqe_h2"] if abs(r["bond_length_angstrom"] - 0.735) < 1e-3)
+
+    qml_batch_rows_html = "".join(
+        f"<tr><td>N={r['batch_size']} (36 params)</td><td>{r['scalar_ms']:.2f} ms</td>"
+        f"<td>{r['avx2_omp_ms']:.2f} ms</td><td class='ok'>{r['speedup']:.2f}x</td>"
+        f"<td>{r['linf_vs_scalar']:.2e}</td>"
+        f"<td class='ok'>{'ORACLE PASS' if r['oracle_passed'] else 'FAIL'}</td></tr>"
+        for r in v4["qml_batch_speedup_benchmarks"]
+    )
+    ct_rows_html = "".join(
+        f"<tr><td>Rz({r['label']})</td><td>{r['raw_t_count']} &rarr; <strong>{r['opt_t_count']}</strong></td>"
+        f"<td>{r['raw_total_gates']} &rarr; {r['opt_total_gates']}</td>"
+        f"<td class='ok'>{r['spectral_err']:.2e}</td><td>{r['unitarity_err']:.2e}</td>"
+        f"<td>{r['elapsed_ms']:.2f} ms</td>"
+        f"<td class='ok'>{'ORACLE PASS' if r['oracle_passed'] else 'FAIL'}</td></tr>"
+        for r in ct_rows_data
+    )
+
+    def _lb_ref_cell(r: dict) -> str:
+        if r["n_qubits"] == 1:
+            return f"exact={r['linf_vs_exact']:.2e}"
+        return f"scalar={r['linf_vs_scalar']:.2e}"
+
+    lb_rows_html = "".join(
+        f"<tr><td>{r['name']}</td><td>{r['n_qubits']}q ({r['dim']}x{r['dim']})</td>"
+        f"<td>{r['scalar_ms']:.2f} ms</td><td>{r['avx2_omp_ms']:.2f} ms</td>"
+        f"<td class='ok'>{r['speedup']:.2f}x</td><td>{_lb_ref_cell(r)}</td>"
+        f"<td>{r['trace_err']:.1e} / {r['hermiticity_err']:.1e}</td>"
+        f"<td>{r['min_eigenvalue']:.2e}</td>"
+        f"<td class='ok'>{'ORACLE PASS' if r['oracle_passed'] else 'FAIL'}</td></tr>"
+        for r in v4["lindblad_rk4_benchmarks"]
+    )
 
     shor_rows_html = "".join(
         f"<tr><td>N={r['N']}</td><td>t={r['t_ancilla']} ({r['total_qubits']}q)</td>"
@@ -606,7 +778,7 @@ def main() -> int:
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>NorthStar-Quantum v3.0.0 — Hardware-Verified QPE, Trotter, 6q VQE, MPS, QAOA &amp; QEC Dashboard</title>
+<title>NorthStar-Quantum v4.0.0 — Hardware-Verified QML, Clifford+T, Lindblad, QPE, Trotter, VQE, MPS &amp; QEC Dashboard</title>
 <style>
   * {{ box-sizing: border-box; }}
   body {{ margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #020617; color: #e2e8f0; line-height: 1.5; }}
@@ -614,12 +786,14 @@ def main() -> int:
   h1 {{ margin: 0 0 6px; font-size: 28px; color: #f8fafc; }}
   .sub {{ color: #94a3b8; font-size: 14px; margin-bottom: 24px; }}
   .badge {{ display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #064e3b; color: #6ee7b7; margin: 0 8px 6px 0; }}
+  .badge-v4 {{ background: #78350f; color: #fde68a; }}
   .badge-v3 {{ background: #701a75; color: #f5d0fe; }}
   .badge-v2 {{ background: #1e3a8a; color: #93c5fd; }}
   .kpis {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 24px; }}
   .kpi {{ background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 16px; }}
   .kpi .lbl {{ color: #94a3b8; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }}
   .kpi .val {{ font-size: 24px; font-weight: 700; color: #38bdf8; margin-top: 4px; }}
+  .kpi .val-v4 {{ color: #fbbf24; }}
   .kpi .val-v3 {{ color: #f472b6; }}
   .kpi .val-v2 {{ color: #4ade80; }}
   .kpi .det {{ color: #94a3b8; font-size: 12px; margin-top: 4px; }}
@@ -635,15 +809,30 @@ def main() -> int:
 </head>
 <body>
 <div class="wrap">
-  <h1>NorthStar-Quantum v3.0.0</h1>
+  <h1>NorthStar-Quantum v4.0.0</h1>
   <div class="sub">
-    <span class="badge">SILICON VERIFIED ({v3['omp_threads']}x x86_64 AVX2/FMA)</span>
-    <span class="badge badge-v3">TRIPLE FROZEN ORACLES (v1 + v2 + v3 SHA-256)</span>
-    <span class="badge badge-v2">C ABI v3 (100% v1 &amp; v2 COMPATIBLE)</span>
+    <span class="badge">SILICON VERIFIED ({v4['omp_threads']}x x86_64 AVX2/FMA)</span>
+    <span class="badge badge-v4">QUADRUPLE FROZEN ORACLES (v1 + v2 + v3 + v4 SHA-256)</span>
+    <span class="badge badge-v3">C ABI v4 (100% v1/v2/v3 COMPATIBLE)</span>
     <span class="badge">ZERO-CDN SELF-CONTAINED</span>
   </div>
 
   <div class="kpis">
+    <div class="kpi">
+      <div class="lbl">v10 QML Param-Shift VQC (6q)</div>
+      <div class="val val-v4">{100*qml_tr['test_accuracy']:.1f}% Acc</div>
+      <div class="det">Grad err={qml_tr['max_grad_err_vs_analytical']:.1e} &bull; Batch {qml_b64['speedup']:.2f}x AVX2+OMP</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">v11 Ross-Selinger Clifford+T</div>
+      <div class="val val-v4">T={ct_min_t}&ndash;{ct_max_t}</div>
+      <div class="det">5 angles max err={ct_max_err:.1e} &bull; Unitarity &lt;1e-14</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">v12 Lindblad RK4 (1q&ndash;5q)</div>
+      <div class="val val-v4">{lb1['linf_vs_exact']:.1e}</div>
+      <div class="det">1q T1/T2 exact match &bull; 5q {lb5['speedup']:.2f}x AVX2</div>
+    </div>
     <div class="kpi">
       <div class="lbl">v7 QPE &amp; Shor Factorization</div>
       <div class="val val-v3">15, 21, 35</div>
@@ -674,6 +863,48 @@ def main() -> int:
       <div class="val">{row20['speedup']:.2f}x</div>
       <div class="det">20q SV &bull; 1024q CHP ({stab1024['clifford_ms']:.1f} ms) &bull; H2 {vqe0735['abs_error_ha']:.1e} Ha</div>
     </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>v11 Ross-Selinger Clifford+T Synthesis (T-Count &amp; Spectral Error)</h2>
+      {v4_ct_svg}
+    </div>
+    <div class="card">
+      <h2>v4.0.0 Silicon Speedups (v10 QML, v11 Clifford+T, v12 Lindblad)</h2>
+      {v4_sp_svg}
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>v10 QML Exact Parameter-Shift VQC (6q, 3L, 36 Params) &amp; Batch Speedup</h2>
+      <p style="margin:0 0 10px;color:#94a3b8;font-size:13px">
+        Nonlinear Parity VQC: Loss {qml_tr['initial_loss']:.4f} &rarr; <strong>{qml_tr['final_loss']:.4f}</strong>
+        &bull; Train <strong>{100*qml_tr['train_accuracy']:.1f}%</strong>
+        &bull; Test <strong>{100*qml_tr['test_accuracy']:.1f}%</strong>
+        &bull; Grad err={qml_tr['max_grad_err_vs_analytical']:.2e} ({qml_tr['elapsed_ms']:.1f} ms)
+      </p>
+      <table>
+        <thead><tr><th>Batch</th><th>Scalar</th><th>AVX2+OMP</th><th>Speedup</th><th>L&infin; vs Scalar</th><th>Oracle</th></tr></thead>
+        <tbody>{qml_batch_rows_html}</tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>v11 Clifford+T Synthesis &amp; Peephole Optimizer (&epsilon; &lt; 1e-6)</h2>
+      <table>
+        <thead><tr><th>Rotation</th><th>T-Count</th><th>Total Gates</th><th>Spectral Err</th><th>Unitarity</th><th>Time</th><th>Oracle</th></tr></thead>
+        <tbody>{ct_rows_html}</tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>v12 Open-System Lindblad Master Equation RK4 (1q Analytical T1/T2 + 2q&ndash;5q Open Dynamics)</h2>
+    <table>
+      <thead><tr><th>System</th><th>Qubits (&rho;)</th><th>Scalar</th><th>AVX2/OMP</th><th>Speedup</th><th>Ref Error</th><th>Tr / Herm Err</th><th>min &lambda;(&rho;)</th><th>Oracle</th></tr></thead>
+      <tbody>{lb_rows_html}</tbody>
+    </table>
   </div>
 
   <div class="grid">
@@ -790,7 +1021,8 @@ def main() -> int:
     SITE_PATH.parent.mkdir(parents=True, exist_ok=True)
     SITE_PATH.write_text(html, encoding="utf-8")
     print(
-        f"[PASS] Audited {RESULTS_V1_PATH.name} + {RESULTS_V2_PATH.name} + {RESULTS_V3_PATH.name} "
+        f"[PASS] Audited {RESULTS_V1_PATH.name} + {RESULTS_V2_PATH.name} + "
+        f"{RESULTS_V3_PATH.name} + {RESULTS_V4_PATH.name} "
         f"and generated Zero-CDN {SITE_PATH}"
     )
     return 0

@@ -126,8 +126,47 @@ class Vqe6QLihResult:
     oracle_passed: bool
 
 
+@dataclass(frozen=True)
+class QmlParamShiftResult:
+    n_layers: int
+    n_train: int
+    n_test: int
+    epochs: int
+    train_accuracy: float
+    test_accuracy: float
+    final_loss: float
+    max_grad_error: float
+    elapsed_ms: float
+    oracle_passed: bool
+
+
+@dataclass(frozen=True)
+class CliffordTSynthResult:
+    target_theta: float
+    target_eps: float
+    t_count: int
+    total_gates: int
+    spectral_error: float
+    unitarity_error: float
+    elapsed_ms: float
+    oracle_passed: bool
+
+
+@dataclass(frozen=True)
+class LindbladRk4Result:
+    n_qubits: int
+    total_time: float
+    steps: int
+    purity: float
+    fidelity: float
+    trace_error: float
+    ref_error: float
+    elapsed_ms: float
+    oracle_passed: bool
+
+
 class NorthStarQuantum:
-    """Zero-dependency ctypes binding to libnorthstar_quantum.so (ABI v3, v1/v2-compatible)."""
+    """Zero-dependency ctypes binding to libnorthstar_quantum.so (ABI v4, v1/v2/v3-compatible)."""
 
     def __init__(self, lib_path: str | Path | None = None) -> None:
         path = Path(lib_path) if lib_path is not None else _find_library()
@@ -248,6 +287,52 @@ class NorthStarQuantum:
             ctypes.POINTER(ctypes.c_int32),
         ]
         self._lib.ns_quantum_vqe_6q_lih.restype = ctypes.c_int32
+
+        # v4 symbols
+        self._lib.ns_quantum_qml_param_shift.argtypes = [
+            ctypes.c_int32,
+            ctypes.c_int32,
+            ctypes.c_int32,
+            ctypes.c_int32,
+            ctypes.c_uint64,
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_int32),
+        ]
+        self._lib.ns_quantum_qml_param_shift.restype = ctypes.c_int32
+
+        self._lib.ns_quantum_clifford_t_synth.argtypes = [
+            ctypes.c_double,
+            ctypes.c_double,
+            ctypes.POINTER(ctypes.c_int32),
+            ctypes.POINTER(ctypes.c_int32),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_int32),
+        ]
+        self._lib.ns_quantum_clifford_t_synth.restype = ctypes.c_int32
+
+        self._lib.ns_quantum_lindblad_rk4.argtypes = [
+            ctypes.c_int32,
+            ctypes.c_double,
+            ctypes.c_double,
+            ctypes.c_double,
+            ctypes.c_double,
+            ctypes.c_double,
+            ctypes.c_double,
+            ctypes.c_int32,
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_int32),
+        ]
+        self._lib.ns_quantum_lindblad_rk4.restype = ctypes.c_int32
 
     @property
     def version(self) -> str:
@@ -526,13 +611,137 @@ class NorthStarQuantum:
             oracle_passed=bool(passed.value),
         )
 
+    def qml_param_shift(
+        self,
+        n_layers: int = 3,
+        n_train: int = 64,
+        n_test: int = 64,
+        epochs: int = 35,
+        seed: int = 42,
+    ) -> QmlParamShiftResult:
+        train_acc = ctypes.c_double()
+        test_acc = ctypes.c_double()
+        final_loss = ctypes.c_double()
+        max_grad_err = ctypes.c_double()
+        ms = ctypes.c_double()
+        passed = ctypes.c_int32()
+        rc = self._lib.ns_quantum_qml_param_shift(
+            n_layers,
+            n_train,
+            n_test,
+            epochs,
+            seed,
+            ctypes.byref(train_acc),
+            ctypes.byref(test_acc),
+            ctypes.byref(final_loss),
+            ctypes.byref(max_grad_err),
+            ctypes.byref(ms),
+            ctypes.byref(passed),
+        )
+        if rc != 0:
+            raise RuntimeError(f"ns_quantum_qml_param_shift failed with rc={rc}")
+        return QmlParamShiftResult(
+            n_layers=n_layers,
+            n_train=n_train,
+            n_test=n_test,
+            epochs=epochs,
+            train_accuracy=train_acc.value,
+            test_accuracy=test_acc.value,
+            final_loss=final_loss.value,
+            max_grad_error=max_grad_err.value,
+            elapsed_ms=ms.value,
+            oracle_passed=bool(passed.value),
+        )
+
+    def clifford_t_synth(
+        self, target_theta: float, target_eps: float = 1e-6
+    ) -> CliffordTSynthResult:
+        t_cnt = ctypes.c_int32()
+        tot_g = ctypes.c_int32()
+        spec_err = ctypes.c_double()
+        unit_err = ctypes.c_double()
+        ms = ctypes.c_double()
+        passed = ctypes.c_int32()
+        rc = self._lib.ns_quantum_clifford_t_synth(
+            target_theta,
+            target_eps,
+            ctypes.byref(t_cnt),
+            ctypes.byref(tot_g),
+            ctypes.byref(spec_err),
+            ctypes.byref(unit_err),
+            ctypes.byref(ms),
+            ctypes.byref(passed),
+        )
+        if rc != 0:
+            raise RuntimeError(f"ns_quantum_clifford_t_synth failed with rc={rc}")
+        return CliffordTSynthResult(
+            target_theta=target_theta,
+            target_eps=target_eps,
+            t_count=t_cnt.value,
+            total_gates=tot_g.value,
+            spectral_error=spec_err.value,
+            unitarity_error=unit_err.value,
+            elapsed_ms=ms.value,
+            oracle_passed=bool(passed.value),
+        )
+
+    def lindblad_rk4(
+        self,
+        n_qubits: int = 1,
+        omega_z: float = 1.2,
+        omega_x: float = 0.0,
+        j: float = 0.0,
+        gamma1: float = 0.35,
+        gamma_phi: float = 0.25,
+        total_time: float = 2.0,
+        steps: int = 400,
+    ) -> LindbladRk4Result:
+        purity = ctypes.c_double()
+        fidelity = ctypes.c_double()
+        tr_err = ctypes.c_double()
+        ref_err = ctypes.c_double()
+        ms = ctypes.c_double()
+        passed = ctypes.c_int32()
+        rc = self._lib.ns_quantum_lindblad_rk4(
+            n_qubits,
+            omega_z,
+            omega_x,
+            j,
+            gamma1,
+            gamma_phi,
+            total_time,
+            steps,
+            ctypes.byref(purity),
+            ctypes.byref(fidelity),
+            ctypes.byref(tr_err),
+            ctypes.byref(ref_err),
+            ctypes.byref(ms),
+            ctypes.byref(passed),
+        )
+        if rc != 0:
+            raise RuntimeError(f"ns_quantum_lindblad_rk4 failed with rc={rc}")
+        return LindbladRk4Result(
+            n_qubits=n_qubits,
+            total_time=total_time,
+            steps=steps,
+            purity=purity.value,
+            fidelity=fidelity.value,
+            trace_error=tr_err.value,
+            ref_error=ref_err.value,
+            elapsed_ms=ms.value,
+            oracle_passed=bool(passed.value),
+        )
+
 
 __all__ = [
+    "CliffordTSynthResult",
     "GhzResult",
+    "LindbladRk4Result",
     "MpsGhzResult",
     "NoisyBellResult",
     "NorthStarQuantum",
     "QaoaMaxCutResult",
+    "QmlParamShiftResult",
     "ShorFactorResult",
     "StabilizerResult",
     "SurfaceCodeResult",

@@ -7,10 +7,10 @@
 extern "C" {
 #endif
 
-// Returns semantic version string ("3.0.0")
+// Returns semantic version string ("4.0.0")
 const char* ns_quantum_version(void);
 
-// Returns ABI integer version (3; 100% backwards-compatible with all v1 & v2 symbols)
+// Returns ABI integer version (4; 100% backwards-compatible with all v1, v2 & v3 symbols)
 int32_t ns_quantum_abi_version(void);
 
 // ----------------------------------------------------------------------------
@@ -141,6 +141,59 @@ int32_t ns_quantum_vqe_6q_lih(
     double* out_energy_ha,
     double* out_exact_ha,
     double* out_err_ha,
+    double* out_ms,
+    int32_t* out_oracle_passed);
+
+// ----------------------------------------------------------------------------
+// v4.0.0 Symbols
+// ----------------------------------------------------------------------------
+
+// Runs v10 6-qubit QML exact parameter-shift Variational Quantum Classifier
+// on synthetic nonlinear parity benchmark with AVX2+OpenMP batched gradients.
+// Validates exact gradient (< 1e-12) against frozen v4 oracle. Returns 0 on success.
+int32_t ns_quantum_qml_param_shift(
+    int32_t n_layers,
+    int32_t n_train,
+    int32_t n_test,
+    int32_t epochs,
+    uint64_t seed,
+    double* out_train_acc,
+    double* out_test_acc,
+    double* out_final_loss,
+    double* out_max_grad_err,
+    double* out_ms,
+    int32_t* out_oracle_passed);
+
+// Runs v11 Ross-Selinger Clifford+T fault-tolerant gate synthesis for Rz(target_theta)
+// within spectral error target_eps (e.g. 1e-6), plus algebraic peephole T-cancellation.
+// Validates spectral error & exact unitarity against frozen v4 oracle. Returns 0 on success.
+int32_t ns_quantum_clifford_t_synth(
+    double target_theta,
+    double target_eps,
+    int32_t* out_t_count,
+    int32_t* out_total_gates,
+    double* out_spectral_err,
+    double* out_unitarity_err,
+    double* out_ms,
+    int32_t* out_oracle_passed);
+
+// Runs v12 AVX2+OpenMP Lindblad open-system master equation RK4 solver for
+// n_qubits in 1..5. For n_qubits == 1, validates against exact analytical T1/T2
+// Bloch evolution (< 1e-11); for n_qubits >= 2, validates trace/Hermiticity/PSD
+// (< 1e-14) and AVX2+OMP vs scalar match (< 1e-12). Returns 0 on success.
+int32_t ns_quantum_lindblad_rk4(
+    int32_t n_qubits,
+    double omega_z,
+    double omega_x,
+    double J,
+    double gamma1,
+    double gamma_phi,
+    double total_time,
+    int32_t steps,
+    double* out_purity,
+    double* out_fidelity,
+    double* out_trace_err,
+    double* out_ref_err,
     double* out_ms,
     int32_t* out_oracle_passed);
 
