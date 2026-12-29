@@ -1,0 +1,47 @@
+{
+  "project": "NorthStar-Quantum",
+  "version": "1.0.0",
+  "measured_on_silicon": true,
+  "gpu_measured": false,
+  "cpu_threads": 4,
+  "all_gates_passed": true,
+  "statevector_benchmarks": [
+    {"n_qubits": 14, "amplitudes": 16384, "gates": 1570, "v0_ms": 168.066755, "v1_ms": 27.725064, "speedup": 6.061907, "linf_vs_v0": 6.803e-17, "norm_error": 4.174e-14, "oracle_verified": true},
+    {"n_qubits": 18, "amplitudes": 262144, "gates": 1690, "v0_ms": 2595.643290, "v1_ms": 693.228775, "speedup": 3.744281, "linf_vs_v0": 1.911e-17, "norm_error": 3.642e-14, "oracle_verified": true},
+    {"n_qubits": 20, "amplitudes": 1048576, "gates": 1750, "v0_ms": 12818.328153, "v1_ms": 1978.791855, "speedup": 6.477856, "linf_vs_v0": 1.108e-17, "norm_error": 6.017e-14, "oracle_verified": true}
+  ],
+  "stabilizer_cross_verify": {
+    "n_qubits": 12,
+    "matched": 12,
+    "total": 12,
+    "passed": true
+  },
+  "stabilizer_benchmarks": [
+    {"n_qubits": 64, "depth": 10, "ghz_ms": 0.070507, "clifford_ms": 0.387978, "parity_ok": true},
+    {"n_qubits": 256, "depth": 10, "ghz_ms": 1.283246, "clifford_ms": 5.224353, "parity_ok": true},
+    {"n_qubits": 1024, "depth": 10, "ghz_ms": 48.877208, "clifford_ms": 78.979028, "parity_ok": true}
+  ],
+  "vqe_h2": [
+    {"bond_length_angstrom": 0.735, "hf_energy_ha": -1.1166843871, "vqe_energy_ha": -1.1372701747, "exact_energy_ha": -1.1372701747, "abs_error_ha": 4.441e-16, "iterations": 3, "oracle_passed": true},
+    {"bond_length_angstrom": 1.000, "hf_energy_ha": -1.2810564892, "vqe_energy_ha": -1.3154045984, "exact_energy_ha": -1.3154045984, "abs_error_ha": 2.220e-16, "iterations": 3, "oracle_passed": true},
+    {"bond_length_angstrom": 1.500, "hf_energy_ha": -1.1871504637, "vqe_energy_ha": -1.2534069271, "exact_energy_ha": -1.2534069271, "abs_error_ha": 4.441e-16, "iterations": 60, "oracle_passed": true},
+    {"bond_length_angstrom": 2.000, "hf_energy_ha": -1.0963462205, "vqe_energy_ha": -1.1911665712, "exact_energy_ha": -1.1911665712, "abs_error_ha": 4.441e-16, "iterations": 4, "oracle_passed": true}
+  ],
+  "surface_code_qec": [
+    {"distance": 5, "num_data_qubits": 41, "num_z_checks": 20, "p_err": 0.010, "shots": 2000, "codespace_recovery_rate": 1.000000, "logical_error_rate": 0.000000, "logical_error_count": 0, "oracle_all_recovered": true},
+    {"distance": 7, "num_data_qubits": 85, "num_z_checks": 42, "p_err": 0.010, "shots": 2000, "codespace_recovery_rate": 1.000000, "logical_error_rate": 0.000000, "logical_error_count": 0, "oracle_all_recovered": true},
+    {"distance": 9, "num_data_qubits": 145, "num_z_checks": 72, "p_err": 0.010, "shots": 2000, "codespace_recovery_rate": 1.000000, "logical_error_rate": 0.000000, "logical_error_count": 0, "oracle_all_recovered": true},
+    {"distance": 5, "num_data_qubits": 41, "num_z_checks": 20, "p_err": 0.020, "shots": 2000, "codespace_recovery_rate": 1.000000, "logical_error_rate": 0.003000, "logical_error_count": 6, "oracle_all_recovered": true},
+    {"distance": 7, "num_data_qubits": 85, "num_z_checks": 42, "p_err": 0.020, "shots": 2000, "codespace_recovery_rate": 1.000000, "logical_error_rate": 0.000500, "logical_error_count": 1, "oracle_all_recovered": true},
+    {"distance": 9, "num_data_qubits": 145, "num_z_checks": 72, "p_err": 0.020, "shots": 2000, "codespace_recovery_rate": 1.000000, "logical_error_rate": 0.000000, "logical_error_count": 0, "oracle_all_recovered": true},
+    {"distance": 5, "num_data_qubits": 41, "num_z_checks": 20, "p_err": 0.030, "shots": 2000, "codespace_recovery_rate": 1.000000, "logical_error_rate": 0.010000, "logical_error_count": 20, "oracle_all_recovered": true},
+    {"distance": 7, "num_data_qubits": 85, "num_z_checks": 42, "p_err": 0.030, "shots": 2000, "codespace_recovery_rate": 1.000000, "logical_error_rate": 0.005500, "logical_error_count": 11, "oracle_all_recovered": true},
+    {"distance": 9, "num_data_qubits": 145, "num_z_checks": 72, "p_err": 0.030, "shots": 2000, "codespace_recovery_rate": 1.000000, "logical_error_rate": 0.001500, "logical_error_count": 3, "oracle_all_recovered": true},
+    {"distance": 5, "num_data_qubits": 41, "num_z_checks": 20, "p_err": 0.040, "shots": 2000, "codespace_recovery_rate": 1.000000, "logical_error_rate": 0.015000, "logical_error_count": 30, "oracle_all_recovered": true},
+    {"distance": 7, "num_data_qubits": 85, "num_z_checks": 42, "p_err": 0.040, "shots": 2000, "codespace_recovery_rate": 1.000000, "logical_error_rate": 0.007000, "logical_error_count": 14, "oracle_all_recovered": true},
+    {"distance": 9, "num_data_qubits": 145, "num_z_checks": 72, "p_err": 0.040, "shots": 2000, "codespace_recovery_rate": 1.000000, "logical_error_rate": 0.003500, "logical_error_count": 7, "oracle_all_recovered": true},
+    {"distance": 5, "num_data_qubits": 41, "num_z_checks": 20, "p_err": 0.050, "shots": 2000, "codespace_recovery_rate": 1.000000, "logical_error_rate": 0.030500, "logical_error_count": 61, "oracle_all_recovered": true},
+    {"distance": 7, "num_data_qubits": 85, "num_z_checks": 42, "p_err": 0.050, "shots": 2000, "codespace_recovery_rate": 1.000000, "logical_error_rate": 0.017500, "logical_error_count": 35, "oracle_all_recovered": true},
+    {"distance": 9, "num_data_qubits": 145, "num_z_checks": 72, "p_err": 0.050, "shots": 2000, "codespace_recovery_rate": 1.000000, "logical_error_rate": 0.008000, "logical_error_count": 16, "oracle_all_recovered": true}
+  ]
+}
