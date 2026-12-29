@@ -15,9 +15,9 @@ from northstar_quantum import NorthStarQuantum
 def main() -> int:
     ns = NorthStarQuantum()
 
-    assert ns.version == "2.0.0", f"Expected version 2.0.0, got {ns.version}"
-    assert ns.abi_version == 2, f"Expected ABI version 2, got {ns.abi_version}"
-    print(f"[PASS] ABI version={ns.abi_version}, version={ns.version}")
+    assert ns.version in ("2.0.0", "3.0.0"), f"Unexpected version: {ns.version}"
+    assert ns.abi_version >= 2, f"Expected ABI version >= 2, got {ns.abi_version}"
+    print(f"[PASS] ABI version={ns.abi_version}, version={ns.version} (v2 backwards-compat)")
 
     # 1. 50-qubit MPS GHZ
     mps = ns.mps_ghz_50q(50)

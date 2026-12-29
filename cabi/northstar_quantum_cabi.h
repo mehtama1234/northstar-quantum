@@ -7,10 +7,10 @@
 extern "C" {
 #endif
 
-// Returns semantic version string ("2.0.0")
+// Returns semantic version string ("3.0.0")
 const char* ns_quantum_version(void);
 
-// Returns ABI integer version (2; 100% backwards-compatible with all v1 symbols)
+// Returns ABI integer version (3; 100% backwards-compatible with all v1 & v2 symbols)
 int32_t ns_quantum_abi_version(void);
 
 // ----------------------------------------------------------------------------
@@ -97,6 +97,51 @@ int32_t ns_quantum_noisy_bell_fidelity(
     double* out_fidelity,
     double* out_purity,
     double* out_trace_err,
+    int32_t* out_oracle_passed);
+
+// ----------------------------------------------------------------------------
+// v3.0.0 Symbols
+// ----------------------------------------------------------------------------
+
+// Runs v7 Shor Quantum Period-Finding + Continued Fractions factorization for
+// odd composite N (e.g. 15, 21, 35) with t_ancilla counting qubits (8..12).
+// Validated against frozen v3 oracle. Returns 0 on success.
+int32_t ns_quantum_shor_factor(
+    uint64_t N,
+    int32_t t_ancilla,
+    uint64_t* out_base_a,
+    uint64_t* out_period_r,
+    uint64_t* out_factor_p,
+    uint64_t* out_factor_q,
+    double* out_ms,
+    int32_t* out_oracle_passed);
+
+// Runs v8 AVX2+FMA+OpenMP 2nd-order or 4th-order Suzuki-Trotter 1D TFIM
+// spin-chain dynamics (n_qubits in 2..20, order in {2, 4}).
+// For n_qubits <= 10, validates against exact Krylov/Taylor evolution in frozen
+// v3 oracle. Returns 0 on success.
+int32_t ns_quantum_trotter_tfim(
+    int32_t n_qubits,
+    double J,
+    double h,
+    double total_time,
+    int32_t steps,
+    int32_t order,
+    double* out_mag_z0,
+    double* out_norm_err,
+    double* out_l2_err,
+    double* out_ms,
+    int32_t* out_oracle_passed);
+
+// Runs v9 6-qubit minimal-basis LiH VQE ground-state optimizer at
+// bond_length_angstrom (supported: 1.60, 2.50 A) and validates against
+// exact 64x64 diagonalization in frozen v3 oracle. Returns 0 on success.
+int32_t ns_quantum_vqe_6q_lih(
+    double bond_length_angstrom,
+    double* out_energy_ha,
+    double* out_exact_ha,
+    double* out_err_ha,
+    double* out_ms,
     int32_t* out_oracle_passed);
 
 #ifdef __cplusplus

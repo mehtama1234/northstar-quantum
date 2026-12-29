@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""Audit quantum_v1_results.json + quantum_v2_results.json and generate Zero-CDN site/index.html."""
+"""Audit quantum_v1/v2/v3_results.json and generate Zero-CDN site/index.html."""
 
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 RESULTS_V1_PATH = REPO_ROOT / "results" / "quantum_v1_results.json"
 RESULTS_V2_PATH = REPO_ROOT / "results" / "quantum_v2_results.json"
+RESULTS_V3_PATH = REPO_ROOT / "results" / "quantum_v3_results.json"
 SITE_PATH = REPO_ROOT / "site" / "index.html"
 
 
@@ -82,6 +84,177 @@ def audit_v2_results(data: dict) -> None:
             assert r["approx_ratio"] >= 0.85, (
                 f"QAOA p=3 {r['graph_name']} ratio {r['approx_ratio']} < 0.85"
             )
+
+
+def audit_v3_results(data: dict) -> None:
+    assert data.get("version") == "3.0.0"
+    assert data.get("measured_on_silicon") is True
+    assert data.get("gpu_measured") is False
+    assert data.get("all_gates_passed") is True
+
+    qpe = data["qpe_benchmarks"]
+    assert len(qpe) >= 2
+    for r in qpe:
+        assert r["oracle_passed"] is True
+        assert r["abs_error"] < 1.0 / (1 << (r["t_ancilla"] - 1))
+
+    shor = data["shor_benchmarks"]
+    assert len(shor) >= 3
+    expected_factors = {15: (3, 5), 21: (3, 7), 35: (5, 7)}
+    for r in shor:
+        assert r["oracle_passed"] is True
+        assert (r["factor_p"], r["factor_q"]) == expected_factors[r["N"]]
+        assert r["norm_error"] < 1e-12
+
+    conv = data["trotter_convergence"]
+    assert conv["order2_passed"] is True
+    assert conv["order4_passed"] is True
+    assert 1.7 <= conv["order2_measured_slope"] <= 2.4
+    assert 3.7 <= conv["order4_measured_slope"] <= 4.5
+    s4_min = min(s["l2_error"] for s in conv["samples"] if s["order"] == 4)
+    assert s4_min < 1e-7, f"4th-order Trotter min L2 {s4_min} >= 1e-7"
+
+    sc = data["trotter_scaling_benchmarks"]
+    assert len(sc) >= 3
+    row16 = next(r for r in sc if r["n_qubits"] == 16)
+    assert row16["speedup"] >= 4.0, f"n=16 Trotter speedup {row16['speedup']} < 4.0"
+    for r in sc:
+        assert r["oracle_passed"] is True
+        assert r["linf_vs_scalar"] < 1e-12
+        assert r["norm_error"] < 1e-12
+
+    vqe6 = data["vqe_6q_lih_benchmarks"]
+    assert len(vqe6) >= 2
+    for r in vqe6:
+        assert r["oracle_passed"] is True
+        assert r["abs_error_ha"] < 1e-6
+
+
+def build_trotter_conv_svg(conv: dict) -> str:
+    w, h = 560, 270
+    pad_l, pad_r, pad_t, pad_b = 64, 24, 34, 48
+    plot_w = w - pad_l - pad_r
+    plot_h = h - pad_t - pad_b
+
+    s2 = sorted([s for s in conv["samples"] if s["order"] == 2], key=lambda x: x["dt"])
+    s4 = sorted([s for s in conv["samples"] if s["order"] == 4], key=lambda x: x["dt"])
+
+    dts = [s["dt"] for s in s2]
+    log_dt_min = math.log10(min(dts)) - 0.08
+    log_dt_max = math.log10(max(dts)) + 0.08
+    log_err_min = -9.0
+    log_err_max = -0.5
+
+    def px(dt: float) -> float:
+        t = (math.log10(dt) - log_dt_min) / (log_dt_max - log_dt_min)
+        return pad_l + t * plot_w
+
+    def py(err: float) -> float:
+        le = max(log_err_min, min(log_err_max, math.log10(max(err, 1e-15))))
+        t = (le - log_err_min) / (log_err_max - log_err_min)
+        return pad_t + plot_h * (1.0 - t)
+
+    grid = []
+    for exp in (-8, -6, -4, -2):
+        y = py(10.0**exp)
+        grid.append(
+            f'<line x1="{pad_l}" y1="{y:.1f}" x2="{w - pad_r}" y2="{y:.1f}" '
+            f'stroke="#1e293b" stroke-width="1"/>'
+            f'<text x="{pad_l - 8}" y="{y + 4:.1f}" text-anchor="end" '
+            f'fill="#94a3b8" font-size="10">1e{exp}</text>'
+        )
+    # 1e-7 gate line
+    y_gate = py(1e-7)
+    grid.append(
+        f'<line x1="{pad_l}" y1="{y_gate:.1f}" x2="{w - pad_r}" y2="{y_gate:.1f}" '
+        f'stroke="#f59e0b" stroke-width="1" stroke-dasharray="5,4"/>'
+    )
+    for dt in dts:
+        x = px(dt)
+        grid.append(
+            f'<text x="{x:.1f}" y="{h - 22}" text-anchor="middle" '
+            f'fill="#cbd5e1" font-size="11">dt={dt:.4f}</text>'
+        )
+
+    def poly_pts(samples: list[dict]) -> str:
+        return " ".join(f"{px(s['dt']):.1f},{py(s['l2_error']):.1f}" for s in samples)
+
+    series = [
+        f'<polyline fill="none" stroke="#38bdf8" stroke-width="2.5" points="{poly_pts(s2)}"/>',
+        f'<polyline fill="none" stroke="#f472b6" stroke-width="2.5" points="{poly_pts(s4)}"/>',
+    ]
+    for s in s2:
+        series.append(f'<circle cx="{px(s["dt"]):.1f}" cy="{py(s["l2_error"]):.1f}" r="4" fill="#38bdf8"/>')
+    for s in s4:
+        series.append(f'<circle cx="{px(s["dt"]):.1f}" cy="{py(s["l2_error"]):.1f}" r="4" fill="#f472b6"/>')
+
+    legend = (
+        f'<rect x="{pad_l + 6}" y="10" width="10" height="10" rx="2" fill="#38bdf8"/>'
+        f'<text x="{pad_l + 20}" y="19" fill="#cbd5e1" font-size="11">S2 O(dt^2) slope={conv["order2_measured_slope"]:.2f}</text>'
+        f'<rect x="{pad_l + 195}" y="10" width="10" height="10" rx="2" fill="#f472b6"/>'
+        f'<text x="{pad_l + 209}" y="19" fill="#cbd5e1" font-size="11">S4 O(dt^4) slope={conv["order4_measured_slope"]:.2f}</text>'
+    )
+    return (
+        f'<svg viewBox="0 0 {w} {h}" width="100%" height="{h}" xmlns="http://www.w3.org/2000/svg">'
+        f'<rect width="{w}" height="{h}" rx="10" fill="#0f172a"/>'
+        f'{"".join(grid)}{"".join(series)}{legend}'
+        f'<text x="{w / 2:.1f}" y="{h - 4}" text-anchor="middle" '
+        f'fill="#64748b" font-size="10">Log-Log L2 Error vs Exact Krylov (n=8 TFIM, t=1.0; Dashed = 1e-7 Gate)</text>'
+        f"</svg>"
+    )
+
+
+def build_trotter_scale_svg(sc: list[dict]) -> str:
+    w, h = 560, 270
+    pad_l, pad_r, pad_t, pad_b = 64, 24, 32, 48
+    plot_w = w - pad_l - pad_r
+    plot_h = h - pad_t - pad_b
+    max_ms = max(max(r["scalar_ms"], r["avx2_omp_ms"]) for r in sc) * 1.15
+
+    bars = []
+    group_w = plot_w / len(sc)
+    bar_w = min(46.0, group_w * 0.28)
+    for idx, r in enumerate(sc):
+        cx = pad_l + (idx + 0.5) * group_w
+        h0 = (r["scalar_ms"] / max_ms) * plot_h
+        h1 = (r["avx2_omp_ms"] / max_ms) * plot_h
+        y0 = pad_t + plot_h - h0
+        y1 = pad_t + plot_h - h1
+        bars.append(
+            f'<rect x="{cx - bar_w - 4:.1f}" y="{y0:.1f}" width="{bar_w:.1f}" '
+            f'height="{max(2.0, h0):.1f}" rx="4" fill="#64748b"/>'
+            f'<rect x="{cx + 4:.1f}" y="{y1:.1f}" width="{bar_w:.1f}" '
+            f'height="{max(2.0, h1):.1f}" rx="4" fill="#f472b6"/>'
+            f'<text x="{cx:.1f}" y="{min(y0, y1) - 8:.1f}" text-anchor="middle" '
+            f'fill="#f472b6" font-size="12" font-weight="700">{r["speedup"]:.2f}x</text>'
+            f'<text x="{cx:.1f}" y="{h - 22}" text-anchor="middle" '
+            f'fill="#cbd5e1" font-size="12">n={r["n_qubits"]}</text>'
+            f'<text x="{cx:.1f}" y="{h - 8}" text-anchor="middle" '
+            f'fill="#64748b" font-size="10">{r["dim"]:,} amps</text>'
+        )
+
+    grid = []
+    for k in range(5):
+        frac = k / 4.0
+        y = pad_t + plot_h * (1.0 - frac)
+        val = max_ms * frac
+        grid.append(
+            f'<line x1="{pad_l}" y1="{y:.1f}" x2="{w - pad_r}" y2="{y:.1f}" '
+            f'stroke="#1e293b" stroke-width="1"/>'
+            f'<text x="{pad_l - 8}" y="{y + 4:.1f}" text-anchor="end" '
+            f'fill="#94a3b8" font-size="10">{val:.0f} ms</text>'
+        )
+
+    return (
+        f'<svg viewBox="0 0 {w} {h}" width="100%" height="{h}" xmlns="http://www.w3.org/2000/svg">'
+        f'<rect width="{w}" height="{h}" rx="10" fill="#0f172a"/>'
+        f'{"".join(grid)}{"".join(bars)}'
+        f'<rect x="{w - 230}" y="10" width="10" height="10" rx="2" fill="#64748b"/>'
+        f'<text x="{w - 215}" y="19" fill="#cbd5e1" font-size="11">Scalar S4</text>'
+        f'<rect x="{w - 135}" y="10" width="10" height="10" rx="2" fill="#f472b6"/>'
+        f'<text x="{w - 120}" y="19" fill="#cbd5e1" font-size="11">v8 AVX2+OMP</text>'
+        f"</svg>"
+    )
 
 
 def build_statevec_svg(sv: list[dict]) -> str:
@@ -326,29 +499,58 @@ def build_qec_svg(qec: list[dict]) -> str:
 def main() -> int:
     v1 = json.loads(RESULTS_V1_PATH.read_text(encoding="utf-8"))
     v2 = json.loads(RESULTS_V2_PATH.read_text(encoding="utf-8"))
+    v3 = json.loads(RESULTS_V3_PATH.read_text(encoding="utf-8"))
     audit_v1_results(v1)
     audit_v2_results(v2)
+    audit_v3_results(v3)
 
-    sv_svg = build_statevec_svg(v1["statevector_benchmarks"])
-    qec_svg = build_qec_svg(v1["surface_code_qec"])
+    trotter_conv_svg = build_trotter_conv_svg(v3["trotter_convergence"])
+    trotter_scale_svg = build_trotter_scale_svg(v3["trotter_scaling_benchmarks"])
     dm_svg = build_dm_svg(v2["noisy_density_matrix_benchmarks"])
     qaoa_svg = build_qaoa_svg(v2["qaoa_maxcut_benchmarks"])
+    sv_svg = build_statevec_svg(v1["statevector_benchmarks"])
+    qec_svg = build_qec_svg(v1["surface_code_qec"])
 
-    row20 = next(r for r in v1["statevector_benchmarks"] if r["n_qubits"] == 20)
-    stab1024 = next(r for r in v1["stabilizer_benchmarks"] if r["n_qubits"] == 1024)
-    vqe0735 = next(r for r in v1["vqe_h2"] if abs(r["bond_length_angstrom"] - 0.735) < 1e-3)
+    # KPI highlights
+    shor35 = next(r for r in v3["shor_benchmarks"] if r["N"] == 35)
+    tf16 = next(r for r in v3["trotter_scaling_benchmarks"] if r["n_qubits"] == 16)
+    s4_min = min(s["l2_error"] for s in v3["trotter_convergence"]["samples"] if s["order"] == 4)
+    lih160 = next(r for r in v3["vqe_6q_lih_benchmarks"] if abs(r["bond_length_angstrom"] - 1.60) < 1e-2)
     dm9 = next(r for r in v2["noisy_density_matrix_benchmarks"] if r["n_qubits"] == 9)
     mps50_ghz = next(r for r in v2["mps_50q_benchmarks"] if r["name"] == "50q_GHZ")
-    mps50_bw = next(r for r in v2["mps_50q_benchmarks"] if r["name"] == "50q_BrickWall_chi16")
     qaoa_pet3 = next(
         r for r in v2["qaoa_maxcut_benchmarks"]
         if r["graph_name"] == "Petersen-10" and r["p_layers"] == 3
     )
-    qaoa_reg3 = next(
-        r for r in v2["qaoa_maxcut_benchmarks"]
-        if r["graph_name"] == "3-Regular-12" and r["p_layers"] == 3
-    )
+    row20 = next(r for r in v1["statevector_benchmarks"] if r["n_qubits"] == 20)
+    stab1024 = next(r for r in v1["stabilizer_benchmarks"] if r["n_qubits"] == 1024)
+    vqe0735 = next(r for r in v1["vqe_h2"] if abs(r["bond_length_angstrom"] - 0.735) < 1e-3)
 
+    shor_rows_html = "".join(
+        f"<tr><td>N={r['N']}</td><td>t={r['t_ancilla']} ({r['total_qubits']}q)</td>"
+        f"<td>a={r['a']}, r={r['period_r']}</td>"
+        f"<td class='ok'>{r['factor_p']} &times; {r['factor_q']} = {r['N']}</td>"
+        f"<td>{r['phi_est']:.4f} / {r['phi_exact']:.4f}</td>"
+        f"<td>{r['elapsed_ms']:.3f} ms</td>"
+        f"<td class='ok'>{'ORACLE PASS' if r['oracle_passed'] else 'FAIL'}</td></tr>"
+        for r in v3["shor_benchmarks"]
+    )
+    trotter_scale_rows_html = "".join(
+        f"<tr><td>n={r['n_qubits']} ({r['dim']:,})</td><td>S{r['order']} ({r['steps']} steps)</td>"
+        f"<td>{r['scalar_ms']:.2f} ms</td><td>{r['avx2_omp_ms']:.2f} ms</td>"
+        f"<td class='ok'>{r['speedup']:.2f}x</td><td>{r['linf_vs_scalar']:.2e}</td>"
+        f"<td>{r['norm_error']:.2e}</td>"
+        f"<td class='ok'>{'ORACLE PASS' if r['oracle_passed'] else 'FAIL'}</td></tr>"
+        for r in v3["trotter_scaling_benchmarks"]
+    )
+    vqe6_rows_html = "".join(
+        f"<tr><td>{r['bond_length_angstrom']:.2f} &Aring;</td>"
+        f"<td>{r['hf_energy_ha']:.6f} Ha</td><td>{r['vqe_energy_ha']:.10f} Ha</td>"
+        f"<td>{r['exact_energy_ha']:.10f} Ha</td><td class='ok'>{r['abs_error_ha']:.2e} Ha</td>"
+        f"<td>{r['iterations']} iters ({r['elapsed_ms']:.2f} ms)</td>"
+        f"<td class='ok'>{'ORACLE PASS' if r['oracle_passed'] else 'FAIL'}</td></tr>"
+        for r in v3["vqe_6q_lih_benchmarks"]
+    )
     dm_rows_html = "".join(
         f"<tr><td>n={r['n_qubits']} ({r['dim']}x{r['dim']})</td><td>{r['gates']} / {r['kraus_ops']}</td>"
         f"<td>{r['scalar_ms']:.2f} ms</td><td>{r['avx2_omp_ms']:.2f} ms</td>"
@@ -357,6 +559,7 @@ def main() -> int:
         f"<td class='ok'>{'ORACLE PASS' if r['oracle_passed'] else 'FAIL'}</td></tr>"
         for r in v2["noisy_density_matrix_benchmarks"]
     )
+
     def _mps_check_cell(r: dict) -> str:
         if r["dense_checked"]:
             return f"L&infin;={r['dense_linf_error']:.2e}"
@@ -403,7 +606,7 @@ def main() -> int:
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>NorthStar-Quantum v2.0.0 — Hardware-Verified Quantum, MPS, QAOA &amp; QEC Dashboard</title>
+<title>NorthStar-Quantum v3.0.0 — Hardware-Verified QPE, Trotter, 6q VQE, MPS, QAOA &amp; QEC Dashboard</title>
 <style>
   * {{ box-sizing: border-box; }}
   body {{ margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #020617; color: #e2e8f0; line-height: 1.5; }}
@@ -411,11 +614,13 @@ def main() -> int:
   h1 {{ margin: 0 0 6px; font-size: 28px; color: #f8fafc; }}
   .sub {{ color: #94a3b8; font-size: 14px; margin-bottom: 24px; }}
   .badge {{ display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #064e3b; color: #6ee7b7; margin: 0 8px 6px 0; }}
+  .badge-v3 {{ background: #701a75; color: #f5d0fe; }}
   .badge-v2 {{ background: #1e3a8a; color: #93c5fd; }}
   .kpis {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 24px; }}
   .kpi {{ background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 16px; }}
   .kpi .lbl {{ color: #94a3b8; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }}
   .kpi .val {{ font-size: 24px; font-weight: 700; color: #38bdf8; margin-top: 4px; }}
+  .kpi .val-v3 {{ color: #f472b6; }}
   .kpi .val-v2 {{ color: #4ade80; }}
   .kpi .det {{ color: #94a3b8; font-size: 12px; margin-top: 4px; }}
   .grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 18px; margin-bottom: 20px; }}
@@ -430,45 +635,81 @@ def main() -> int:
 </head>
 <body>
 <div class="wrap">
-  <h1>NorthStar-Quantum v2.0.0</h1>
+  <h1>NorthStar-Quantum v3.0.0</h1>
   <div class="sub">
-    <span class="badge">SILICON VERIFIED ({v2['omp_threads']}x x86_64 AVX2/FMA)</span>
-    <span class="badge badge-v2">DUAL FROZEN ORACLES (ORACLE.sha256 + ORACLE_V2.sha256)</span>
-    <span class="badge">C ABI v2 (100% v1 COMPATIBLE)</span>
+    <span class="badge">SILICON VERIFIED ({v3['omp_threads']}x x86_64 AVX2/FMA)</span>
+    <span class="badge badge-v3">TRIPLE FROZEN ORACLES (v1 + v2 + v3 SHA-256)</span>
+    <span class="badge badge-v2">C ABI v3 (100% v1 &amp; v2 COMPATIBLE)</span>
     <span class="badge">ZERO-CDN SELF-CONTAINED</span>
   </div>
 
   <div class="kpis">
     <div class="kpi">
+      <div class="lbl">v7 QPE &amp; Shor Factorization</div>
+      <div class="val val-v3">15, 21, 35</div>
+      <div class="det">N=35 (16q IQFT): {shor35['factor_p']}&times;{shor35['factor_q']} in {shor35['elapsed_ms']:.2f} ms</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">v8 1D TFIM Trotter S4 (n=16)</div>
+      <div class="val val-v3">{tf16['speedup']:.2f}x</div>
+      <div class="det">Slope={v3['trotter_convergence']['order4_measured_slope']:.2f} &bull; n=8 L2={s4_min:.1e}</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">v9 6-Qubit LiH VQE (64x64)</div>
+      <div class="val val-v3">{lih160['abs_error_ha']:.1e} Ha</div>
+      <div class="det">R=1.60 &Aring;: {lih160['vqe_energy_ha']:.6f} Ha ({lih160['iterations']} iters)</div>
+    </div>
+    <div class="kpi">
       <div class="lbl">v4 Noisy Density-Matrix (n=9)</div>
       <div class="val val-v2">{dm9['speedup']:.2f}x</div>
-      <div class="det">512x512 &rho;: {dm9['avx2_omp_ms']:.1f} ms vs {dm9['scalar_ms']:.1f} ms &bull; L&infin;={dm9['linf_vs_scalar']:.1e}</div>
+      <div class="det">512x512 &rho;: {dm9['avx2_omp_ms']:.1f} ms &bull; L&infin;={dm9['linf_vs_scalar']:.1e}</div>
     </div>
     <div class="kpi">
-      <div class="lbl">v5 50-Qubit MPS Tensor Network</div>
-      <div class="val val-v2">{mps50_ghz['elapsed_ms']:.3f} ms</div>
-      <div class="det">50q GHZ &lt;Z0 Z49&gt;=1.0 &bull; Brick-Wall (&chi;=16): {mps50_bw['elapsed_ms']:.2f} ms</div>
+      <div class="lbl">v5 50q MPS &amp; v6 QAOA (p=3)</div>
+      <div class="val val-v2">{qaoa_pet3['approx_ratio']:.3f}</div>
+      <div class="det">50q GHZ {mps50_ghz['elapsed_ms']:.3f} ms &bull; Petersen-10 C_opt=12</div>
     </div>
     <div class="kpi">
-      <div class="lbl">v6 QAOA Max-Cut (p=3)</div>
-      <div class="val val-v2">{qaoa_pet3['approx_ratio']:.3f} / {qaoa_reg3['approx_ratio']:.3f}</div>
-      <div class="det">Petersen-10 &amp; 3-Regular-12 vs exact brute-force C_opt</div>
-    </div>
-    <div class="kpi">
-      <div class="lbl">v1 20-Qubit Statevector (16 MiB)</div>
+      <div class="lbl">v1-v3 Statevec / CHP / QEC</div>
       <div class="val">{row20['speedup']:.2f}x</div>
-      <div class="det">v1 {row20['v1_ms']:.1f} ms vs v0 {row20['v0_ms']:.1f} ms &bull; L&infin;={row20['linf_vs_v0']:.1e}</div>
+      <div class="det">20q SV &bull; 1024q CHP ({stab1024['clifford_ms']:.1f} ms) &bull; H2 {vqe0735['abs_error_ha']:.1e} Ha</div>
     </div>
-    <div class="kpi">
-      <div class="lbl">v2 1,024-Qubit CHP Stabilizer</div>
-      <div class="val">{stab1024['clifford_ms']:.1f} ms</div>
-      <div class="det">GHZ+Measure {stab1024['ghz_ms']:.1f} ms &bull; 12/12 exact vs v1</div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>v8 1D TFIM Suzuki-Trotter Convergence: O(dt&sup2;) vs O(dt&sup4;)</h2>
+      {trotter_conv_svg}
     </div>
-    <div class="kpi">
-      <div class="lbl">v3 VQE H2 &amp; Surface-Code QEC</div>
-      <div class="val">{vqe0735['abs_error_ha']:.1e} Ha</div>
-      <div class="det">100.0% QEC codespace recovery (30,000 MWPM shots)</div>
+    <div class="card">
+      <h2>v8 4th-Order Trotter TFIM Speedup (Scalar vs AVX2+FMA+OMP)</h2>
+      {trotter_scale_svg}
     </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>v7 Shor Quantum Period-Finding (Exact IQFT + Continued Fractions)</h2>
+      <table>
+        <thead><tr><th>N</th><th>Qubits</th><th>Base / Period</th><th>Factors</th><th>&phi;_est / &phi;_exact</th><th>Time</th><th>Oracle</th></tr></thead>
+        <tbody>{shor_rows_html}</tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>v9 6-Qubit Minimal-Basis LiH VQE (Exact 64x64 Diagonalization)</h2>
+      <table>
+        <thead><tr><th>Bond R</th><th>E_HF</th><th>E_VQE</th><th>E_exact</th><th>|Error|</th><th>Cost</th><th>Oracle</th></tr></thead>
+        <tbody>{vqe6_rows_html}</tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>v8 1D TFIM 4th-Order Suzuki-Trotter Scaling (n = 8, 12, 16 Qubits)</h2>
+    <table>
+      <thead><tr><th>Qubits (Amps)</th><th>Integrator</th><th>Scalar</th><th>AVX2+OMP</th><th>Speedup</th><th>L&infin; vs Scalar</th><th>|Norm-1|</th><th>Oracle</th></tr></thead>
+      <tbody>{trotter_scale_rows_html}</tbody>
+    </table>
   </div>
 
   <div class="grid">
@@ -549,7 +790,7 @@ def main() -> int:
     SITE_PATH.parent.mkdir(parents=True, exist_ok=True)
     SITE_PATH.write_text(html, encoding="utf-8")
     print(
-        f"[PASS] Audited {RESULTS_V1_PATH.name} + {RESULTS_V2_PATH.name} "
+        f"[PASS] Audited {RESULTS_V1_PATH.name} + {RESULTS_V2_PATH.name} + {RESULTS_V3_PATH.name} "
         f"and generated Zero-CDN {SITE_PATH}"
     )
     return 0

@@ -1,4 +1,4 @@
-"""NorthStar-Quantum v2.0.0 — Zero-Dependency Python ctypes SDK."""
+"""NorthStar-Quantum v3.0.0 — Zero-Dependency Python ctypes SDK."""
 
 from __future__ import annotations
 
@@ -89,8 +89,45 @@ class NoisyBellResult:
     oracle_passed: bool
 
 
+@dataclass(frozen=True)
+class ShorFactorResult:
+    n: int
+    t_ancilla: int
+    base_a: int
+    period_r: int
+    factor_p: int
+    factor_q: int
+    elapsed_ms: float
+    oracle_passed: bool
+
+
+@dataclass(frozen=True)
+class TrotterTfimResult:
+    n_qubits: int
+    j: float
+    h: float
+    total_time: float
+    steps: int
+    order: int
+    mag_z0: float
+    norm_error: float
+    l2_error: float
+    elapsed_ms: float
+    oracle_passed: bool
+
+
+@dataclass(frozen=True)
+class Vqe6QLihResult:
+    bond_length_angstrom: float
+    energy_ha: float
+    exact_ha: float
+    abs_error_ha: float
+    elapsed_ms: float
+    oracle_passed: bool
+
+
 class NorthStarQuantum:
-    """Zero-dependency ctypes binding to libnorthstar_quantum.so (ABI v2, v1-compatible)."""
+    """Zero-dependency ctypes binding to libnorthstar_quantum.so (ABI v3, v1/v2-compatible)."""
 
     def __init__(self, lib_path: str | Path | None = None) -> None:
         path = Path(lib_path) if lib_path is not None else _find_library()
@@ -173,6 +210,44 @@ class NorthStarQuantum:
             ctypes.POINTER(ctypes.c_int32),
         ]
         self._lib.ns_quantum_noisy_bell_fidelity.restype = ctypes.c_int32
+
+        # v3 symbols
+        self._lib.ns_quantum_shor_factor.argtypes = [
+            ctypes.c_uint64,
+            ctypes.c_int32,
+            ctypes.POINTER(ctypes.c_uint64),
+            ctypes.POINTER(ctypes.c_uint64),
+            ctypes.POINTER(ctypes.c_uint64),
+            ctypes.POINTER(ctypes.c_uint64),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_int32),
+        ]
+        self._lib.ns_quantum_shor_factor.restype = ctypes.c_int32
+
+        self._lib.ns_quantum_trotter_tfim.argtypes = [
+            ctypes.c_int32,
+            ctypes.c_double,
+            ctypes.c_double,
+            ctypes.c_double,
+            ctypes.c_int32,
+            ctypes.c_int32,
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_int32),
+        ]
+        self._lib.ns_quantum_trotter_tfim.restype = ctypes.c_int32
+
+        self._lib.ns_quantum_vqe_6q_lih.argtypes = [
+            ctypes.c_double,
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_int32),
+        ]
+        self._lib.ns_quantum_vqe_6q_lih.restype = ctypes.c_int32
 
     @property
     def version(self) -> str:
@@ -353,6 +428,104 @@ class NorthStarQuantum:
             oracle_passed=bool(passed.value),
         )
 
+    def shor_factor(self, n: int = 15, t_ancilla: int = 10) -> ShorFactorResult:
+        base_a = ctypes.c_uint64()
+        period_r = ctypes.c_uint64()
+        factor_p = ctypes.c_uint64()
+        factor_q = ctypes.c_uint64()
+        ms = ctypes.c_double()
+        passed = ctypes.c_int32()
+        rc = self._lib.ns_quantum_shor_factor(
+            n,
+            t_ancilla,
+            ctypes.byref(base_a),
+            ctypes.byref(period_r),
+            ctypes.byref(factor_p),
+            ctypes.byref(factor_q),
+            ctypes.byref(ms),
+            ctypes.byref(passed),
+        )
+        if rc != 0:
+            raise RuntimeError(f"ns_quantum_shor_factor failed with rc={rc}")
+        return ShorFactorResult(
+            n=n,
+            t_ancilla=t_ancilla,
+            base_a=base_a.value,
+            period_r=period_r.value,
+            factor_p=factor_p.value,
+            factor_q=factor_q.value,
+            elapsed_ms=ms.value,
+            oracle_passed=bool(passed.value),
+        )
+
+    def trotter_tfim(
+        self,
+        n_qubits: int = 8,
+        j: float = 1.0,
+        h: float = 0.7,
+        total_time: float = 1.0,
+        steps: int = 100,
+        order: int = 4,
+    ) -> TrotterTfimResult:
+        mag_z0 = ctypes.c_double()
+        norm_err = ctypes.c_double()
+        l2_err = ctypes.c_double()
+        ms = ctypes.c_double()
+        passed = ctypes.c_int32()
+        rc = self._lib.ns_quantum_trotter_tfim(
+            n_qubits,
+            j,
+            h,
+            total_time,
+            steps,
+            order,
+            ctypes.byref(mag_z0),
+            ctypes.byref(norm_err),
+            ctypes.byref(l2_err),
+            ctypes.byref(ms),
+            ctypes.byref(passed),
+        )
+        if rc != 0:
+            raise RuntimeError(f"ns_quantum_trotter_tfim failed with rc={rc}")
+        return TrotterTfimResult(
+            n_qubits=n_qubits,
+            j=j,
+            h=h,
+            total_time=total_time,
+            steps=steps,
+            order=order,
+            mag_z0=mag_z0.value,
+            norm_error=norm_err.value,
+            l2_error=l2_err.value,
+            elapsed_ms=ms.value,
+            oracle_passed=bool(passed.value),
+        )
+
+    def vqe_6q_lih(self, bond_length_angstrom: float = 1.60) -> Vqe6QLihResult:
+        e_ha = ctypes.c_double()
+        exact_ha = ctypes.c_double()
+        err_ha = ctypes.c_double()
+        ms = ctypes.c_double()
+        passed = ctypes.c_int32()
+        rc = self._lib.ns_quantum_vqe_6q_lih(
+            bond_length_angstrom,
+            ctypes.byref(e_ha),
+            ctypes.byref(exact_ha),
+            ctypes.byref(err_ha),
+            ctypes.byref(ms),
+            ctypes.byref(passed),
+        )
+        if rc != 0:
+            raise RuntimeError(f"ns_quantum_vqe_6q_lih failed with rc={rc}")
+        return Vqe6QLihResult(
+            bond_length_angstrom=bond_length_angstrom,
+            energy_ha=e_ha.value,
+            exact_ha=exact_ha.value,
+            abs_error_ha=err_ha.value,
+            elapsed_ms=ms.value,
+            oracle_passed=bool(passed.value),
+        )
+
 
 __all__ = [
     "GhzResult",
@@ -360,7 +533,10 @@ __all__ = [
     "NoisyBellResult",
     "NorthStarQuantum",
     "QaoaMaxCutResult",
+    "ShorFactorResult",
     "StabilizerResult",
     "SurfaceCodeResult",
+    "TrotterTfimResult",
+    "Vqe6QLihResult",
     "VqeH2Result",
 ]

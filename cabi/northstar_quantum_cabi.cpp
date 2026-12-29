@@ -2,12 +2,16 @@
 
 #include "oracle/quantum_oracle.hpp"
 #include "oracle/quantum_v2_oracle.hpp"
+#include "oracle/quantum_v3_oracle.hpp"
 #include "solvers/v1_avx2_omp_statevec.hpp"
 #include "solvers/v2_stabilizer_chp.hpp"
 #include "solvers/v3_vqe_and_qec.hpp"
 #include "solvers/v4_noisy_density_matrix.hpp"
 #include "solvers/v5_mps_50qubit.hpp"
 #include "solvers/v6_qaoa_maxcut.hpp"
+#include "solvers/v7_qpe_shor.hpp"
+#include "solvers/v8_trotter_ising.hpp"
+#include "solvers/v9_vqe_6qubit_lih.hpp"
 
 #include <chrono>
 #include <cmath>
@@ -20,11 +24,11 @@
 extern "C" {
 
 const char* ns_quantum_version(void) {
-    return "2.0.0";
+    return "3.0.0";
 }
 
 int32_t ns_quantum_abi_version(void) {
-    return 2;
+    return 3;
 }
 
 int32_t ns_quantum_ghz_statevec(
@@ -243,6 +247,85 @@ int32_t ns_quantum_noisy_bell_fidelity(
         return res.oracle_passed ? 0 : -3;
     } catch (const std::exception&) {
         return -2;
+    }
+}
+
+// ----------------------------------------------------------------------------
+// v3.0.0 C ABI Exports
+// ----------------------------------------------------------------------------
+
+int32_t ns_quantum_shor_factor(
+    uint64_t N,
+    int32_t t_ancilla,
+    uint64_t* out_base_a,
+    uint64_t* out_period_r,
+    uint64_t* out_factor_p,
+    uint64_t* out_factor_q,
+    double* out_ms,
+    int32_t* out_oracle_passed) {
+    if (N < 9 || (N % 2ULL) == 0 || N > 63 || t_ancilla < 8 || t_ancilla > 12) {
+        return -1;
+    }
+    try {
+        const auto res = ns_quantum::v7::run_shor_factor(N, t_ancilla);
+        if (out_base_a) *out_base_a = res.a;
+        if (out_period_r) *out_period_r = res.period_r;
+        if (out_factor_p) *out_factor_p = res.factor_p;
+        if (out_factor_q) *out_factor_q = res.factor_q;
+        if (out_ms) *out_ms = res.elapsed_ms;
+        if (out_oracle_passed) *out_oracle_passed = res.oracle_passed ? 1 : 0;
+        return res.oracle_passed ? 0 : -3;
+    } catch (const std::exception&) {
+        return -2;
+    }
+}
+
+int32_t ns_quantum_trotter_tfim(
+    int32_t n_qubits,
+    double J,
+    double h,
+    double total_time,
+    int32_t steps,
+    int32_t order,
+    double* out_mag_z0,
+    double* out_norm_err,
+    double* out_l2_err,
+    double* out_ms,
+    int32_t* out_oracle_passed) {
+    if (n_qubits < 2 || n_qubits > 20 || steps < 1 || (order != 2 && order != 4)) {
+        return -1;
+    }
+    try {
+        const auto res = ns_quantum::v8::run_trotter_tfim(
+            n_qubits, J, h, total_time, steps, order);
+        if (out_mag_z0) *out_mag_z0 = res.mag_z0;
+        if (out_norm_err) *out_norm_err = res.norm_error;
+        if (out_l2_err) *out_l2_err = res.l2_vs_exact;
+        if (out_ms) *out_ms = res.elapsed_ms;
+        if (out_oracle_passed) *out_oracle_passed = res.oracle_passed ? 1 : 0;
+        return res.oracle_passed ? 0 : -3;
+    } catch (const std::exception&) {
+        return -2;
+    }
+}
+
+int32_t ns_quantum_vqe_6q_lih(
+    double bond_length_angstrom,
+    double* out_energy_ha,
+    double* out_exact_ha,
+    double* out_err_ha,
+    double* out_ms,
+    int32_t* out_oracle_passed) {
+    try {
+        const auto res = ns_quantum::v9::run_vqe_6q_lih(bond_length_angstrom);
+        if (out_energy_ha) *out_energy_ha = res.vqe_energy_ha;
+        if (out_exact_ha) *out_exact_ha = res.exact_energy_ha;
+        if (out_err_ha) *out_err_ha = res.abs_error_ha;
+        if (out_ms) *out_ms = res.elapsed_ms;
+        if (out_oracle_passed) *out_oracle_passed = res.oracle_passed ? 1 : 0;
+        return res.oracle_passed ? 0 : -3;
+    } catch (const std::exception&) {
+        return -1;
     }
 }
 

@@ -1,0 +1,45 @@
+{
+  "version": "3.0.0",
+  "measured_on_silicon": true,
+  "gpu_measured": false,
+  "omp_threads": 4,
+  "all_gates_passed": true,
+  "qpe_benchmarks": [
+    {"t_ancilla": 8, "phi_exact": 0.3750000000, "phi_est": 0.3750000000, "abs_error": 0.000e+00, "peak_prob": 1.000000, "elapsed_ms": 0.093, "oracle_passed": true},
+    {"t_ancilla": 10, "phi_exact": 0.3333333333, "phi_est": 0.3330078125, "abs_error": 3.255e-04, "peak_prob": 0.683918, "elapsed_ms": 0.178, "oracle_passed": true}
+  ],
+  "shor_benchmarks": [
+    {"N": 15, "t_ancilla": 8, "total_qubits": 12, "a": 2, "period_r": 4, "factor_p": 3, "factor_q": 5, "phi_est": 0.750000, "phi_exact": 0.750000, "norm_error": 4.441e-16, "elapsed_ms": 0.181, "oracle_passed": true},
+    {"N": 21, "t_ancilla": 9, "total_qubits": 14, "a": 2, "period_r": 6, "factor_p": 3, "factor_q": 7, "phi_est": 0.833984, "phi_exact": 0.833333, "norm_error": 6.661e-16, "elapsed_ms": 1.272, "oracle_passed": true},
+    {"N": 35, "t_ancilla": 10, "total_qubits": 16, "a": 2, "period_r": 12, "factor_p": 5, "factor_q": 7, "phi_est": 0.583008, "phi_exact": 0.583333, "norm_error": 2.442e-15, "elapsed_ms": 3.531, "oracle_passed": true}
+  ],
+  "trotter_convergence": {
+    "n_qubits": 8,
+    "total_time": 1.0,
+    "order2_measured_slope": 2.0016,
+    "order4_measured_slope": 3.9877,
+    "order2_passed": true,
+    "order4_passed": true,
+    "samples": [
+      {"order": 2, "steps": 10, "dt": 0.100000, "l2_error": 1.132e-02, "norm_error": 1.318e-13},
+      {"order": 2, "steps": 20, "dt": 0.050000, "l2_error": 2.822e-03, "norm_error": 1.318e-13},
+      {"order": 2, "steps": 40, "dt": 0.025000, "l2_error": 7.050e-04, "norm_error": 1.318e-13},
+      {"order": 2, "steps": 80, "dt": 0.012500, "l2_error": 1.762e-04, "norm_error": 1.318e-13},
+      {"order": 2, "steps": 160, "dt": 0.006250, "l2_error": 4.405e-05, "norm_error": 1.318e-13},
+      {"order": 4, "steps": 10, "dt": 0.100000, "l2_error": 7.304e-04, "norm_error": 3.174e-13},
+      {"order": 4, "steps": 20, "dt": 0.050000, "l2_error": 4.684e-05, "norm_error": 3.174e-13},
+      {"order": 4, "steps": 40, "dt": 0.025000, "l2_error": 2.946e-06, "norm_error": 3.174e-13},
+      {"order": 4, "steps": 80, "dt": 0.012500, "l2_error": 1.844e-07, "norm_error": 3.174e-13},
+      {"order": 4, "steps": 160, "dt": 0.006250, "l2_error": 1.153e-08, "norm_error": 3.174e-13}
+    ]
+  },
+  "trotter_scaling_benchmarks": [
+    {"n_qubits": 8, "dim": 256, "steps": 100, "order": 4, "scalar_ms": 8.558, "avx2_omp_ms": 0.818, "speedup": 10.463, "linf_vs_scalar": 3.103e-16, "norm_error": 2.391e-13, "mag_z0": 0.404257, "oracle_passed": true},
+    {"n_qubits": 12, "dim": 4096, "steps": 40, "order": 4, "scalar_ms": 86.873, "avx2_omp_ms": 4.285, "speedup": 20.276, "linf_vs_scalar": 2.168e-16, "norm_error": 6.883e-15, "mag_z0": 0.404257, "oracle_passed": true},
+    {"n_qubits": 16, "dim": 65536, "steps": 20, "order": 4, "scalar_ms": 886.530, "avx2_omp_ms": 75.329, "speedup": 11.769, "linf_vs_scalar": 1.987e-16, "norm_error": 1.044e-14, "mag_z0": 0.404257, "oracle_passed": true}
+  ],
+  "vqe_6q_lih_benchmarks": [
+    {"bond_length_angstrom": 1.60, "hf_energy_ha": -7.86200000, "vqe_energy_ha": -7.8829683146, "exact_energy_ha": -7.8829683146, "abs_error_ha": 1.243e-14, "iterations": 39, "elapsed_ms": 106.920, "oracle_passed": true},
+    {"bond_length_angstrom": 2.50, "hf_energy_ha": -7.71500000, "vqe_energy_ha": -7.7740077999, "exact_energy_ha": -7.7740077999, "abs_error_ha": 1.510e-14, "iterations": 20, "elapsed_ms": 42.484, "oracle_passed": true}
+  ]
+}
