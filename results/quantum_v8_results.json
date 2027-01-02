@@ -1,0 +1,167 @@
+{
+  "version": "8.0.0",
+  "measured_on_silicon": true,
+  "gpu_measured": false,
+  "omp_threads": 4,
+  "all_oracle_passed": true,
+  "hhl_benchmarks": [
+    {
+      "name": "Poisson1D_2x2",
+      "n_sys": 1,
+      "matrix_dim": 2,
+      "n_clock": 9,
+      "total_qubits": 11,
+      "condition_number": 1.5,
+      "fidelity": 0.999999999999,
+      "normalized_residual": 2.452634222e-06,
+      "max_unitarity_err": 8.881784197e-16,
+      "p_ancilla_1": 0.2473383437,
+      "ancilla_prob_exact": 0.2473383437,
+      "ancilla_prob_err": 7.49400541622e-16,
+      "elapsed_ms": 0.761694,
+      "oracle_passed": true
+    },
+    {
+      "name": "Poisson1D_4x4",
+      "n_sys": 2,
+      "matrix_dim": 4,
+      "n_clock": 9,
+      "total_qubits": 12,
+      "condition_number": 1.95685999408,
+      "fidelity": 1,
+      "normalized_residual": 9.87470547316e-16,
+      "max_unitarity_err": 1.29896093881e-14,
+      "p_ancilla_1": 0.196615392569,
+      "ancilla_prob_exact": 0.196615392569,
+      "ancilla_prob_err": 3.9135361618e-15,
+      "elapsed_ms": 1.524681,
+      "oracle_passed": true
+    },
+    {
+      "name": "Poisson1D_8x8",
+      "n_sys": 3,
+      "matrix_dim": 8,
+      "n_clock": 9,
+      "total_qubits": 13,
+      "condition_number": 2.20449679762,
+      "fidelity": 0.999999922648,
+      "normalized_residual": 0.000501704537673,
+      "max_unitarity_err": 8.16865601559e-15,
+      "p_ancilla_1": 0.214168587821,
+      "ancilla_prob_exact": 0.214168587821,
+      "ancilla_prob_err": 6.10622663544e-16,
+      "elapsed_ms": 3.733148,
+      "oracle_passed": true
+    }
+  ],
+  "hhl_batch_benchmark": {
+    "n_sys": 3,
+    "matrix_dim": 8,
+    "n_clock": 9,
+    "n_systems": 64,
+    "passed_count": 64,
+    "min_fidelity": 0.999999424056,
+    "max_residual": 0.00207365479323,
+    "max_unitarity_err": 1.15463194561e-14,
+    "max_ancilla_prob_err": 1.02418074022e-14,
+    "scalar_ms": 266.035173,
+    "omp_ms": 87.979979,
+    "speedup": 3.02381491816,
+    "all_passed": true
+  },
+  "color_code_codes": [
+    {
+      "label": "[[7,1,3]]",
+      "n_qubits": 7,
+      "k_logical": 1,
+      "exact_distance": 3,
+      "gf2_rank": 3,
+      "css_ortho_ok": true,
+      "h_fidelity": 1,
+      "s_fidelity": 1,
+      "cnot_fidelity": 1,
+      "magic_t_fidelity": 1,
+      "transversal_max_fid_err": 8.881784197e-16,
+      "decoder_tested_errors": 8,
+      "decoder_recovered_errors": 8,
+      "decoder_recovery_rate": 1,
+      "oracle_passed": true
+    },
+    {
+      "label": "[[19,1,5]]",
+      "n_qubits": 19,
+      "k_logical": 1,
+      "exact_distance": 5,
+      "gf2_rank": 9,
+      "css_ortho_ok": true,
+      "h_fidelity": 1,
+      "s_fidelity": 1,
+      "cnot_fidelity": 1,
+      "magic_t_fidelity": 1,
+      "transversal_max_fid_err": 0,
+      "decoder_tested_errors": 191,
+      "decoder_recovered_errors": 191,
+      "decoder_recovery_rate": 1,
+      "oracle_passed": true
+    }
+  ],
+  "color_code_threshold_sweep": {
+    "shots_per_point": 250000,
+    "scalar_ms": 267.192704,
+    "omp_ms": 88.762054,
+    "speedup": 3.0102131706,
+    "threshold_monotonic_ok": true,
+    "all_passed": true,
+    "points": [
+      {
+        "p_phys": 0.001,
+        "p_logical_d3": 2e-05,
+        "p_logical_d5": 0,
+        "syndrome_rate_d3": 1,
+        "syndrome_rate_d5": 1
+      },
+      {
+        "p_phys": 0.002,
+        "p_logical_d3": 6.8e-05,
+        "p_logical_d5": 0,
+        "syndrome_rate_d3": 1,
+        "syndrome_rate_d5": 1
+      },
+      {
+        "p_phys": 0.005,
+        "p_logical_d3": 0.00044,
+        "p_logical_d5": 2.4e-05,
+        "syndrome_rate_d3": 1,
+        "syndrome_rate_d5": 1
+      },
+      {
+        "p_phys": 0.01,
+        "p_logical_d3": 0.001512,
+        "p_logical_d5": 0.00016,
+        "syndrome_rate_d3": 1,
+        "syndrome_rate_d5": 1
+      },
+      {
+        "p_phys": 0.02,
+        "p_logical_d3": 0.005912,
+        "p_logical_d5": 0.00118,
+        "syndrome_rate_d3": 1,
+        "syndrome_rate_d5": 1
+      },
+      {
+        "p_phys": 0.03,
+        "p_logical_d3": 0.013012,
+        "p_logical_d5": 0.003748,
+        "syndrome_rate_d3": 1,
+        "syndrome_rate_d5": 1
+      },
+      {
+        "p_phys": 0.05,
+        "p_logical_d3": 0.03414,
+        "p_logical_d5": 0.015084,
+        "syndrome_rate_d3": 1,
+        "syndrome_rate_d5": 1
+      }
+    ]
+  }
+}

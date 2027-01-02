@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Audit quantum_v1..v7_results.json and generate Zero-CDN site/index.html."""
+"""Audit quantum_v1..v8_results.json and generate Zero-CDN site/index.html."""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ RESULTS_V4_PATH = REPO_ROOT / "results" / "quantum_v4_results.json"
 RESULTS_V5_PATH = REPO_ROOT / "results" / "quantum_v5_results.json"
 RESULTS_V6_PATH = REPO_ROOT / "results" / "quantum_v6_results.json"
 RESULTS_V7_PATH = REPO_ROOT / "results" / "quantum_v7_results.json"
+RESULTS_V8_PATH = REPO_ROOT / "results" / "quantum_v8_results.json"
 SITE_PATH = REPO_ROOT / "site" / "index.html"
 
 
@@ -282,6 +283,135 @@ def audit_v7_results(data: dict) -> None:
         if r["model_name"] == "Heisenberg_XXX" and r["n_qubits"] == 8 and abs(r["beta"] - 2.0) < 1e-6
     )
     assert h8_b2["speedup"] >= 1.5, f"Gibbs n=8 beta=2 speedup {h8_b2['speedup']} < 1.5"
+
+
+def audit_v8_results(data: dict) -> None:
+    assert data.get("version") == "8.0.0"
+    assert data.get("measured_on_silicon") is True
+    assert data.get("gpu_measured") is False
+    assert data.get("all_oracle_passed") is True
+
+    hhl = data["hhl_benchmarks"]
+    assert len(hhl) >= 3
+    for r in hhl:
+        assert r["oracle_passed"] is True
+        assert r["fidelity"] > 0.999
+        assert r["normalized_residual"] < 1e-2
+        assert r["max_unitarity_err"] < 1e-12
+        assert r["ancilla_prob_err"] < 1e-12
+
+    bat = data["hhl_batch_benchmark"]
+    assert bat["all_passed"] is True
+    assert bat["passed_count"] == bat["n_systems"] == 64
+    assert bat["min_fidelity"] > 0.999
+    assert bat["max_residual"] < 1e-2
+    assert bat["max_unitarity_err"] < 1e-12
+    assert bat["max_ancilla_prob_err"] < 1e-12
+    assert bat["speedup"] >= 2.0, f"HHL batch speedup {bat['speedup']} < 2.0"
+
+    codes = data["color_code_codes"]
+    assert len(codes) == 2
+    for c in codes:
+        assert c["oracle_passed"] is True
+        assert c["css_ortho_ok"] is True
+        assert c["transversal_max_fid_err"] < 1e-14
+        assert abs(c["decoder_recovery_rate"] - 1.0) < 1e-12
+
+    sw = data["color_code_threshold_sweep"]
+    assert sw["all_passed"] is True
+    assert sw["threshold_monotonic_ok"] is True
+    assert sw["speedup"] >= 2.0, f"Color code sweep speedup {sw['speedup']} < 2.0"
+    for pt in sw["points"]:
+        assert abs(pt["syndrome_rate_d3"] - 1.0) < 1e-12
+        assert abs(pt["syndrome_rate_d5"] - 1.0) < 1e-12
+        if pt["p_phys"] <= 0.05:
+            assert pt["p_logical_d5"] < pt["p_logical_d3"] < pt["p_phys"]
+
+
+def build_v8_hhl_svg(rows: list[dict], batch: dict) -> str:
+    w, h = 560, 260
+    pad_l, pad_r, pad_t, pad_b = 58, 24, 34, 52
+    plot_w = w - pad_l - pad_r
+    plot_h = h - pad_t - pad_b
+
+    items = [
+        (f"{r['matrix_dim']}x{r['matrix_dim']} HHL", -math.log10(max(r["ancilla_prob_err"], 1e-16)), "#38bdf8", f"F={r['fidelity']:.5f}")
+        for r in rows
+    ]
+    items.append(("64x Batch OMP", batch["speedup"] * 4.0, "#f43f5e", f"{batch['speedup']:.2f}x OMP"))
+
+    max_y = max(v for _, v, _, _ in items) * 1.18
+    bw = plot_w / len(items) * 0.56
+    bars = []
+    for i, (lbl, val, col, top_txt) in enumerate(items):
+        cx = pad_l + (i + 0.5) * (plot_w / len(items))
+        bh = (val / max_y) * plot_h
+        y = pad_t + plot_h - bh
+        bars.append(
+            f'<rect x="{cx - bw/2:.1f}" y="{y:.1f}" width="{bw:.1f}" height="{bh:.1f}" rx="5" fill="{col}"/>'
+            f'<text x="{cx:.1f}" y="{y - 6:.1f}" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="600">{top_txt}</text>'
+            f'<text x="{cx:.1f}" y="{h - 24}" text-anchor="middle" fill="#cbd5e1" font-size="11">{lbl}</text>'
+        )
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="100%" height="{h}">'
+        f'<rect width="{w}" height="{h}" rx="10" fill="#020617"/>'
+        f'<line x1="{pad_l}" y1="{pad_t + plot_h}" x2="{w - pad_r}" y2="{pad_t + plot_h}" stroke="#334155"/>'
+        f'<line x1="{pad_l}" y1="{pad_t}" x2="{pad_l}" y2="{pad_t + plot_h}" stroke="#334155"/>'
+        f'<text x="{pad_l}" y="20" fill="#94a3b8" font-size="11">-log10(ancilla_err) &amp; 64x OpenMP Speedup (F &gt; 0.99999, unit &lt; 1e-13)</text>'
+        + "".join(bars)
+        + "</svg>"
+    )
+
+
+def build_v8_color_code_svg(sweep: dict) -> str:
+    w, h = 560, 260
+    pad_l, pad_r, pad_t, pad_b = 58, 24, 34, 48
+    plot_w = w - pad_l - pad_r
+    plot_h = h - pad_t - pad_b
+
+    pts = sweep["points"]
+    xs_log = [math.log10(pt["p_phys"]) for pt in pts]
+    min_x, max_x = min(xs_log), max(xs_log)
+    min_y, max_y = -5.5, -1.0
+
+    def map_x(p: float) -> float:
+        lx = math.log10(max(p, 1e-6))
+        return pad_l + (lx - min_x) / max(max_x - min_x, 1e-9) * plot_w
+
+    def map_y(p: float) -> float:
+        ly = max(min_y, min(max_y, math.log10(max(p, 10**min_y))))
+        return pad_t + (max_y - ly) / (max_y - min_y) * plot_h
+
+    def poly(key: str) -> str:
+        return " ".join(f"{map_x(pt['p_phys']):.1f},{map_y(pt[key]):.1f}" for pt in pts)
+
+    p_phys_pts = poly("p_phys")
+    d3_pts = poly("p_logical_d3")
+    d5_pts = poly("p_logical_d5")
+
+    dots = []
+    for pt in pts:
+        x = map_x(pt["p_phys"])
+        dots.append(f'<circle cx="{x:.1f}" cy="{map_y(pt["p_logical_d3"]):.1f}" r="3.5" fill="#fbbf24"/>')
+        dots.append(f'<circle cx="{x:.1f}" cy="{map_y(pt["p_logical_d5"]):.1f}" r="3.5" fill="#f43f5e"/>')
+
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="100%" height="{h}">'
+        f'<rect width="{w}" height="{h}" rx="10" fill="#020617"/>'
+        f'<line x1="{pad_l}" y1="{pad_t + plot_h}" x2="{w - pad_r}" y2="{pad_t + plot_h}" stroke="#334155"/>'
+        f'<line x1="{pad_l}" y1="{pad_t}" x2="{pad_l}" y2="{pad_t + plot_h}" stroke="#334155"/>'
+        f'<text x="{pad_l}" y="20" fill="#94a3b8" font-size="11">log10(p_L) vs log10(p_phys): p_L(d=5) &lt; p_L(d=3) &lt; p_phys ({sweep["speedup"]:.2f}x OMP)</text>'
+        f'<polyline fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4,4" points="{p_phys_pts}"/>'
+        f'<polyline fill="none" stroke="#fbbf24" stroke-width="2.5" points="{d3_pts}"/>'
+        f'<polyline fill="none" stroke="#f43f5e" stroke-width="2.5" points="{d5_pts}"/>'
+        + "".join(dots)
+        + f'<text x="{w - pad_r - 120}" y="{pad_t + 16}" fill="#64748b" font-size="10">--- p_phys (break-even)</text>'
+        + f'<text x="{w - pad_r - 120}" y="{pad_t + 30}" fill="#fbbf24" font-size="10">&#9632; [[7,1,3]] Steane (d=3)</text>'
+        + f'<text x="{w - pad_r - 120}" y="{pad_t + 44}" fill="#f43f5e" font-size="10">&#9632; [[19,1,5]] Color (d=5)</text>'
+        + f'<text x="{pad_l}" y="{h - 14}" fill="#94a3b8" font-size="10">p = 1e-3</text>'
+        + f'<text x="{w - pad_r - 40}" y="{h - 14}" fill="#94a3b8" font-size="10">p = 5e-2</text>'
+        + "</svg>"
+    )
 
 
 def build_v7_qsp_svg(rows: list[dict]) -> str:
@@ -1083,6 +1213,7 @@ def main() -> int:
     v5 = json.loads(RESULTS_V5_PATH.read_text(encoding="utf-8"))
     v6 = json.loads(RESULTS_V6_PATH.read_text(encoding="utf-8"))
     v7 = json.loads(RESULTS_V7_PATH.read_text(encoding="utf-8"))
+    v8 = json.loads(RESULTS_V8_PATH.read_text(encoding="utf-8"))
     audit_v1_results(v1)
     audit_v2_results(v2)
     audit_v3_results(v3)
@@ -1090,7 +1221,10 @@ def main() -> int:
     audit_v5_results(v5)
     audit_v6_results(v6)
     audit_v7_results(v7)
+    audit_v8_results(v8)
 
+    v8_hhl_svg = build_v8_hhl_svg(v8["hhl_benchmarks"], v8["hhl_batch_benchmark"])
+    v8_cc_svg = build_v8_color_code_svg(v8["color_code_threshold_sweep"])
     v7_qsp_svg = build_v7_qsp_svg(v7["qsp_qsvt_benchmarks"])
     v7_gibbs_svg = build_v7_gibbs_svg(v7["gibbs_thermal_benchmarks"])
     v6_qite_svg = build_v6_qite_svg(v6["qite_lanczos_benchmarks"])
@@ -1109,6 +1243,38 @@ def main() -> int:
     qec_svg = build_qec_svg(v1["surface_code_qec"])
 
     # KPI highlights
+    v8_hhl_8 = next(r for r in v8["hhl_benchmarks"] if r["matrix_dim"] == 8)
+    v8_bat = v8["hhl_batch_benchmark"]
+    v8_sw = v8["color_code_threshold_sweep"]
+    v8_pt01 = next(pt for pt in v8_sw["points"] if abs(pt["p_phys"] - 0.01) < 1e-6)
+
+    hhl_rows_html = "".join(
+        f"<tr><td>{r['name']} ({r['total_qubits']}q)</td>"
+        f"<td>{r['condition_number']:.3f}</td>"
+        f"<td class='ok'>{r['fidelity']:.6f}</td>"
+        f"<td class='ok'>{r['normalized_residual']:.2e}</td>"
+        f"<td class='ok'>{r['max_unitarity_err']:.2e}</td>"
+        f"<td class='ok'>{r['ancilla_prob_err']:.2e}</td>"
+        f"<td class='ok'>{'ORACLE PASS' if r['oracle_passed'] else 'FAIL'}</td></tr>"
+        for r in v8["hhl_benchmarks"]
+    ) + (
+        f"<tr><td>64x 8x8 Batch OMP</td>"
+        f"<td>64 sys</td>"
+        f"<td class='ok'>&ge;{v8_bat['min_fidelity']:.6f}</td>"
+        f"<td class='ok'>&le;{v8_bat['max_residual']:.2e}</td>"
+        f"<td class='ok'>{v8_bat['max_unitarity_err']:.2e}</td>"
+        f"<td>{v8_bat['scalar_ms']:.1f} &rarr; {v8_bat['omp_ms']:.1f} ms (<span class='ok'>{v8_bat['speedup']:.2f}x</span>)</td>"
+        f"<td class='ok'>{v8_bat['passed_count']}/{v8_bat['n_systems']} PASS</td></tr>"
+    )
+    cc_rows_html = "".join(
+        f"<tr><td>{pt['p_phys']:.4f}</td>"
+        f"<td>{pt['p_logical_d3']:.6f}</td>"
+        f"<td class='ok'>{pt['p_logical_d5']:.6f}</td>"
+        f"<td class='ok'>{100*pt['syndrome_rate_d3']:.1f}% / {100*pt['syndrome_rate_d5']:.1f}%</td>"
+        f"<td class='ok'>p_L(d=5) &lt; p_L(d=3) &lt; p</td></tr>"
+        for pt in v8_sw["points"]
+    )
+
     v7_cos4 = next(
         r for r in v7["qsp_qsvt_benchmarks"]
         if r["task_name"] == "JacobiAnger_cos" and abs(r["param"] - 4.0) < 1e-6
@@ -1346,7 +1512,7 @@ def main() -> int:
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>NorthStar-Quantum v7.0.0 — Hardware-Verified QSP/QSVT, Quantum Gibbs/TFD, QITE/Lanczos, Lattice-Surgery CNOT, qLDPC &amp; QEC Dashboard</title>
+<title>NorthStar-Quantum v8.0.0 — Hardware-Verified HHL Linear Solver, 2D Color-Code QEC, QSP/QSVT, Quantum Gibbs/TFD &amp; QEC Dashboard</title>
 <style>
   * {{ box-sizing: border-box; }}
   body {{ margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #020617; color: #e2e8f0; line-height: 1.5; }}
@@ -1354,6 +1520,7 @@ def main() -> int:
   h1 {{ margin: 0 0 6px; font-size: 28px; color: #f8fafc; }}
   .sub {{ color: #94a3b8; font-size: 14px; margin-bottom: 24px; }}
   .badge {{ display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #064e3b; color: #6ee7b7; margin: 0 8px 6px 0; }}
+  .badge-v8 {{ background: #881337; color: #fda4af; }}
   .badge-v7 {{ background: #134e4a; color: #5eead4; }}
   .badge-v6 {{ background: #3b0764; color: #e9d5ff; }}
   .badge-v5 {{ background: #164e63; color: #a5f3fc; }}
@@ -1364,6 +1531,7 @@ def main() -> int:
   .kpi {{ background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 16px; }}
   .kpi .lbl {{ color: #94a3b8; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }}
   .kpi .val {{ font-size: 24px; font-weight: 700; color: #38bdf8; margin-top: 4px; }}
+  .kpi .val-v8 {{ color: #fb7185; }}
   .kpi .val-v7 {{ color: #2dd4bf; }}
   .kpi .val-v6 {{ color: #c084fc; }}
   .kpi .val-v5 {{ color: #22d3ee; }}
@@ -1383,15 +1551,25 @@ def main() -> int:
 </head>
 <body>
 <div class="wrap">
-  <h1>NorthStar-Quantum v7.0.0</h1>
+  <h1>NorthStar-Quantum v8.0.0</h1>
   <div class="sub">
-    <span class="badge">SILICON VERIFIED ({v7['omp_threads']}x x86_64 AVX2/FMA)</span>
-    <span class="badge badge-v7">SEPTUPLE FROZEN ORACLES (v1&ndash;v7 SHA-256 &bull; 126/126 TESTS)</span>
-    <span class="badge badge-v6">C ABI v7 (100% v1&ndash;v6 COMPATIBLE)</span>
+    <span class="badge">SILICON VERIFIED ({v8['omp_threads']}x x86_64 AVX2/FMA)</span>
+    <span class="badge badge-v8">OCTUPLE FROZEN ORACLES (v1&ndash;v8 SHA-256 &bull; 144/144 TESTS)</span>
+    <span class="badge badge-v7">C ABI v8 (100% v1&ndash;v7 COMPATIBLE)</span>
     <span class="badge">ZERO-CDN SELF-CONTAINED</span>
   </div>
 
   <div class="kpis">
+    <div class="kpi">
+      <div class="lbl">v19 Exact HHL Linear Solver</div>
+      <div class="val val-v8">F={v8_hhl_8['fidelity']:.6f}</div>
+      <div class="det">8x8 res={v8_hhl_8['normalized_residual']:.1e} &bull; anc={v8_hhl_8['ancilla_prob_err']:.1e} &bull; 64x {v8_bat['speedup']:.2f}x OMP</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">v20 Triangular Color Code</div>
+      <div class="val val-v8">{v8_sw['speedup']:.2f}x OMP</div>
+      <div class="det">[[7,1,3]] &amp; [[19,1,5]] &bull; p=0.01: {v8_pt01['p_logical_d5']:.5f} &lt; {v8_pt01['p_logical_d3']:.5f}</div>
+    </div>
     <div class="kpi">
       <div class="lbl">v17 QSP / QSVT Synthesizer</div>
       <div class="val val-v7">{v7_cos4['max_approx_err']:.1e}</div>
@@ -1466,6 +1644,34 @@ def main() -> int:
       <div class="lbl">v1-v3 Statevec / CHP / QEC</div>
       <div class="val">{row20['speedup']:.2f}x</div>
       <div class="det">20q SV &bull; 1024q CHP ({stab1024['clifford_ms']:.1f} ms) &bull; H2 {vqe0735['abs_error_ha']:.1e} Ha</div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>v19 Exact HHL Quantum Linear Solver (2x2&ndash;8x8 &amp; 64x OpenMP Batch)</h2>
+      {v8_hhl_svg}
+    </div>
+    <div class="card">
+      <h2>v20 2D Triangular Color-Code Threshold Sweep ([[7,1,3]] vs [[19,1,5]])</h2>
+      {v8_cc_svg}
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>v19 Exact HHL Quantum Linear Solver Benchmarks</h2>
+      <table>
+        <thead><tr><th>System</th><th>&kappa;</th><th>Fidelity</th><th>Residual</th><th>Unitarity</th><th>Ancilla / OMP</th><th>Oracle</th></tr></thead>
+        <tbody>{hhl_rows_html}</tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>v20 Triangular Color-Code Depolarizing Sweep ({v8_sw['shots_per_point']:,} shots/pt, {v8_sw['speedup']:.2f}x OMP)</h2>
+      <table>
+        <thead><tr><th>p_phys</th><th>p_L ([[7,1,3]])</th><th>p_L ([[19,1,5]])</th><th>Syndrome Sat</th><th>Monotonicity</th></tr></thead>
+        <tbody>{cc_rows_html}</tbody>
+      </table>
     </div>
   </div>
 
@@ -1714,7 +1920,7 @@ def main() -> int:
     SITE_PATH.parent.mkdir(parents=True, exist_ok=True)
     SITE_PATH.write_text(html, encoding="utf-8")
     print(
-        f"[PASS] Audited {RESULTS_V1_PATH.name}..{RESULTS_V7_PATH.name} "
+        f"[PASS] Audited {RESULTS_V1_PATH.name}..{RESULTS_V8_PATH.name} "
         f"and generated Zero-CDN {SITE_PATH}"
     )
     return 0

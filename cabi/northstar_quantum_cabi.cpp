@@ -7,6 +7,7 @@
 #include "oracle/quantum_v5_oracle.hpp"
 #include "oracle/quantum_v6_oracle.hpp"
 #include "oracle/quantum_v7_oracle.hpp"
+#include "oracle/quantum_v8_oracle.hpp"
 #include "solvers/v1_avx2_omp_statevec.hpp"
 #include "solvers/v2_stabilizer_chp.hpp"
 #include "solvers/v3_vqe_and_qec.hpp"
@@ -25,6 +26,8 @@
 #include "solvers/v16_lattice_surgery_cnot.hpp"
 #include "solvers/v17_qsp_qsvt.hpp"
 #include "solvers/v18_quantum_gibbs_tfd.hpp"
+#include "solvers/v19_hhl_linear_solver.hpp"
+#include "solvers/v20_color_code_qec.hpp"
 
 #include <chrono>
 #include <cmath>
@@ -37,11 +40,11 @@
 extern "C" {
 
 const char* ns_quantum_version(void) {
-    return "7.0.0";
+    return "8.0.0";
 }
 
 int32_t ns_quantum_abi_version(void) {
-    return 7;
+    return 8;
 }
 
 int32_t ns_quantum_ghz_statevec(
@@ -654,6 +657,81 @@ int32_t ns_quantum_gibbs_thermal(
         if (out_specific_heat) *out_specific_heat = res.specific_heat;
         if (out_frobenius_err) *out_frobenius_err = res.frobenius_err;
         if (out_tfd_err) *out_tfd_err = res.tfd_partial_trace_err;
+        if (out_ms) *out_ms = res.elapsed_ms;
+        if (out_oracle_passed) *out_oracle_passed = res.oracle_passed ? 1 : 0;
+        return res.oracle_passed ? 0 : -3;
+    } catch (const std::exception&) {
+        return -2;
+    }
+}
+
+// ----------------------------------------------------------------------------
+// v8.0.0 C ABI Exports
+// ----------------------------------------------------------------------------
+
+int32_t ns_quantum_hhl_solve(
+    int32_t n_sys,
+    int32_t n_clock,
+    double diag_shift,
+    int32_t rhs_mode,
+    double* out_condition_number,
+    double* out_fidelity,
+    double* out_residual,
+    double* out_unitarity_err,
+    double* out_p_ancilla_1,
+    double* out_ancilla_prob_err,
+    double* out_ms,
+    int32_t* out_oracle_passed) {
+    if (n_sys < 1 || n_sys > 3 || n_clock < 6 || n_clock > 10 ||
+        !std::isfinite(diag_shift) || diag_shift <= 1.05 ||
+        rhs_mode < 0 || rhs_mode > 2) {
+        return -1;
+    }
+    try {
+        const auto prob = ns_quantum::oracle_v8::make_poisson_1d_problem(
+            n_sys, diag_shift, rhs_mode);
+        const auto res = ns_quantum::v19::solve_hhl_exact(prob, n_clock, true);
+        if (out_condition_number) *out_condition_number = res.condition_number;
+        if (out_fidelity) *out_fidelity = res.fidelity;
+        if (out_residual) *out_residual = res.normalized_residual;
+        if (out_unitarity_err) *out_unitarity_err = res.max_unitarity_err;
+        if (out_p_ancilla_1) *out_p_ancilla_1 = res.p_ancilla_1;
+        if (out_ancilla_prob_err) *out_ancilla_prob_err = res.ancilla_prob_err;
+        if (out_ms) *out_ms = res.elapsed_ms;
+        if (out_oracle_passed) *out_oracle_passed = res.oracle_passed ? 1 : 0;
+        return res.oracle_passed ? 0 : -3;
+    } catch (const std::exception&) {
+        return -2;
+    }
+}
+
+int32_t ns_quantum_color_code_bench(
+    int32_t distance,
+    double p_phys,
+    int32_t shots,
+    uint64_t seed,
+    int32_t* out_n_qubits,
+    int32_t* out_k_logical,
+    double* out_logical_err_rate,
+    double* out_syndrome_rate,
+    double* out_weight_t_recovery_rate,
+    double* out_transversal_fid_err,
+    double* out_ms,
+    int32_t* out_oracle_passed) {
+    if ((distance != 3 && distance != 5) ||
+        !std::isfinite(p_phys) || p_phys <= 0.0 || p_phys >= 0.5 ||
+        shots < 100 || shots > 5000000) {
+        return -1;
+    }
+    try {
+        const auto res = ns_quantum::v20::run_color_code_eval(
+            distance, p_phys, shots, seed, true);
+        if (out_n_qubits) *out_n_qubits = res.n_qubits;
+        if (out_k_logical) *out_k_logical = res.k_logical;
+        if (out_logical_err_rate) *out_logical_err_rate = res.logical_err_rate;
+        if (out_syndrome_rate) *out_syndrome_rate = res.syndrome_satisfaction_rate;
+        if (out_weight_t_recovery_rate) *out_weight_t_recovery_rate = res.weight_t_recovery_rate;
+        if (out_transversal_fid_err) *out_transversal_fid_err = res.transversal_max_fid_err;
         if (out_ms) *out_ms = res.elapsed_ms;
         if (out_oracle_passed) *out_oracle_passed = res.oracle_passed ? 1 : 0;
         return res.oracle_passed ? 0 : -3;

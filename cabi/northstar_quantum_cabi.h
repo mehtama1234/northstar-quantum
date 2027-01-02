@@ -7,10 +7,10 @@
 extern "C" {
 #endif
 
-// Returns semantic version string ("7.0.0")
+// Returns semantic version string ("8.0.0")
 const char* ns_quantum_version(void);
 
-// Returns ABI integer version (7; 100% backwards-compatible with all v1-v6 symbols)
+// Returns ABI integer version (8; 100% backwards-compatible with all v1-v7 symbols)
 int32_t ns_quantum_abi_version(void);
 
 // ----------------------------------------------------------------------------
@@ -324,6 +324,50 @@ int32_t ns_quantum_gibbs_thermal(
     double* out_specific_heat,
     double* out_frobenius_err,
     double* out_tfd_err,
+    double* out_ms,
+    int32_t* out_oracle_passed);
+
+// ----------------------------------------------------------------------------
+// v8.0.0 Symbols
+// ----------------------------------------------------------------------------
+
+// Runs v19 Exact HHL Quantum Linear Solver on a 1D Poisson SPD system of
+// dimension N = 2^n_sys (n_sys in 1..3 -> 2x2, 4x4, 8x8) with n_clock QPE
+// qubits (6..10), diagonal shift diag_shift (> 1.0), and rhs_mode (0..2).
+// Validates fidelity (> 0.999), normalized residual (< 1e-2), stage unitarity
+// (< 1e-12), and exact ancilla |1> probability match (< 1e-12) against frozen
+// v8 oracle. Returns 0 on success.
+int32_t ns_quantum_hhl_solve(
+    int32_t n_sys,
+    int32_t n_clock,
+    double diag_shift,
+    int32_t rhs_mode,
+    double* out_condition_number,
+    double* out_fidelity,
+    double* out_residual,
+    double* out_unitarity_err,
+    double* out_p_ancilla_1,
+    double* out_ancilla_prob_err,
+    double* out_ms,
+    int32_t* out_oracle_passed);
+
+// Runs v20 Certified 2D Triangular Color-Code ([[7,1,3]] for distance==3,
+// [[19,1,5]] for distance==5) QEC & Transversal Logic benchmark under
+// depolarizing noise p_phys in (0, 0.5) for shots Monte-Carlo trials.
+// Validates CSS orthogonality, exact distance, transversal H/S/CNOT & |T>
+// injection (< 1e-14), exhaustive weight-t recovery (100%), and syndrome
+// satisfaction (100%) against frozen v8 oracle. Returns 0 on success.
+int32_t ns_quantum_color_code_bench(
+    int32_t distance,
+    double p_phys,
+    int32_t shots,
+    uint64_t seed,
+    int32_t* out_n_qubits,
+    int32_t* out_k_logical,
+    double* out_logical_err_rate,
+    double* out_syndrome_rate,
+    double* out_weight_t_recovery_rate,
+    double* out_transversal_fid_err,
     double* out_ms,
     int32_t* out_oracle_passed);
 

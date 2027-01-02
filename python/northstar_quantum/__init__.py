@@ -1,4 +1,4 @@
-"""NorthStar-Quantum v5.0.0 — Zero-Dependency Python ctypes SDK."""
+"""NorthStar-Quantum v8.0.0 — Zero-Dependency Python ctypes SDK."""
 
 from __future__ import annotations
 
@@ -252,8 +252,40 @@ class GibbsThermalResult:
     oracle_passed: bool
 
 
+@dataclass(frozen=True)
+class HhlSolveResult:
+    n_sys: int
+    matrix_dim: int
+    n_clock: int
+    diag_shift: float
+    rhs_mode: int
+    condition_number: float
+    fidelity: float
+    normalized_residual: float
+    max_unitarity_err: float
+    p_ancilla_1: float
+    ancilla_prob_err: float
+    elapsed_ms: float
+    oracle_passed: bool
+
+
+@dataclass(frozen=True)
+class ColorCodeBenchResult:
+    distance: int
+    n_qubits: int
+    k_logical: int
+    p_phys: float
+    shots: int
+    logical_err_rate: float
+    syndrome_satisfaction_rate: float
+    weight_t_recovery_rate: float
+    transversal_max_fid_err: float
+    elapsed_ms: float
+    oracle_passed: bool
+
+
 class NorthStarQuantum:
-    """Zero-dependency ctypes binding to libnorthstar_quantum.so (ABI v7, v1-v6 compatible)."""
+    """Zero-dependency ctypes binding to libnorthstar_quantum.so (ABI v8, v1-v7 compatible)."""
 
     def __init__(self, lib_path: str | Path | None = None) -> None:
         path = Path(lib_path) if lib_path is not None else _find_library()
@@ -515,6 +547,39 @@ class NorthStarQuantum:
             ctypes.POINTER(ctypes.c_int32),
         ]
         self._lib.ns_quantum_gibbs_thermal.restype = ctypes.c_int32
+
+        # v8 symbols
+        self._lib.ns_quantum_hhl_solve.argtypes = [
+            ctypes.c_int32,
+            ctypes.c_int32,
+            ctypes.c_double,
+            ctypes.c_int32,
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_int32),
+        ]
+        self._lib.ns_quantum_hhl_solve.restype = ctypes.c_int32
+
+        self._lib.ns_quantum_color_code_bench.argtypes = [
+            ctypes.c_int32,
+            ctypes.c_double,
+            ctypes.c_int32,
+            ctypes.c_uint64,
+            ctypes.POINTER(ctypes.c_int32),
+            ctypes.POINTER(ctypes.c_int32),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_int32),
+        ]
+        self._lib.ns_quantum_color_code_bench.restype = ctypes.c_int32
 
     @property
     def version(self) -> str:
@@ -1173,11 +1238,105 @@ class NorthStarQuantum:
             oracle_passed=bool(passed.value),
         )
 
+    def hhl_solve(
+        self,
+        n_sys: int = 3,
+        n_clock: int = 9,
+        diag_shift: float = 2.5,
+        rhs_mode: int = 0,
+    ) -> HhlSolveResult:
+        cond = ctypes.c_double()
+        fid = ctypes.c_double()
+        res = ctypes.c_double()
+        unit = ctypes.c_double()
+        panc = ctypes.c_double()
+        aerr = ctypes.c_double()
+        ms = ctypes.c_double()
+        passed = ctypes.c_int32()
+        rc = self._lib.ns_quantum_hhl_solve(
+            n_sys,
+            n_clock,
+            diag_shift,
+            rhs_mode,
+            ctypes.byref(cond),
+            ctypes.byref(fid),
+            ctypes.byref(res),
+            ctypes.byref(unit),
+            ctypes.byref(panc),
+            ctypes.byref(aerr),
+            ctypes.byref(ms),
+            ctypes.byref(passed),
+        )
+        if rc != 0:
+            raise RuntimeError(f"ns_quantum_hhl_solve failed with rc={rc}")
+        return HhlSolveResult(
+            n_sys=n_sys,
+            matrix_dim=1 << n_sys,
+            n_clock=n_clock,
+            diag_shift=diag_shift,
+            rhs_mode=rhs_mode,
+            condition_number=cond.value,
+            fidelity=fid.value,
+            normalized_residual=res.value,
+            max_unitarity_err=unit.value,
+            p_ancilla_1=panc.value,
+            ancilla_prob_err=aerr.value,
+            elapsed_ms=ms.value,
+            oracle_passed=bool(passed.value),
+        )
+
+    def color_code_bench(
+        self,
+        distance: int = 5,
+        p_phys: float = 0.01,
+        shots: int = 50000,
+        seed: int = 0x20270800,
+    ) -> ColorCodeBenchResult:
+        n_q = ctypes.c_int32()
+        k_l = ctypes.c_int32()
+        pl = ctypes.c_double()
+        syn = ctypes.c_double()
+        wt = ctypes.c_double()
+        tf = ctypes.c_double()
+        ms = ctypes.c_double()
+        passed = ctypes.c_int32()
+        rc = self._lib.ns_quantum_color_code_bench(
+            distance,
+            p_phys,
+            shots,
+            seed,
+            ctypes.byref(n_q),
+            ctypes.byref(k_l),
+            ctypes.byref(pl),
+            ctypes.byref(syn),
+            ctypes.byref(wt),
+            ctypes.byref(tf),
+            ctypes.byref(ms),
+            ctypes.byref(passed),
+        )
+        if rc != 0:
+            raise RuntimeError(f"ns_quantum_color_code_bench failed with rc={rc}")
+        return ColorCodeBenchResult(
+            distance=distance,
+            n_qubits=n_q.value,
+            k_logical=k_l.value,
+            p_phys=p_phys,
+            shots=shots,
+            logical_err_rate=pl.value,
+            syndrome_satisfaction_rate=syn.value,
+            weight_t_recovery_rate=wt.value,
+            transversal_max_fid_err=tf.value,
+            elapsed_ms=ms.value,
+            oracle_passed=bool(passed.value),
+        )
+
 
 __all__ = [
     "CliffordTSynthResult",
+    "ColorCodeBenchResult",
     "GhzResult",
     "GibbsThermalResult",
+    "HhlSolveResult",
     "LatticeSurgeryCnotResult",
     "LindbladRk4Result",
     "MagicStateDistillResult",

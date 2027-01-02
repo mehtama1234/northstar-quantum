@@ -15,9 +15,9 @@ from northstar_quantum import NorthStarQuantum
 def main() -> int:
     ns = NorthStarQuantum()
 
-    assert ns.version == "7.0.0", f"Expected version 7.0.0, got {ns.version}"
-    assert ns.abi_version == 7, f"Expected ABI version 7, got {ns.abi_version}"
-    print(f"[PASS] ABI version={ns.abi_version}, version={ns.version}")
+    assert ns.version in ("7.0.0", "8.0.0"), f"Unexpected version: {ns.version}"
+    assert ns.abi_version >= 7, f"Expected ABI version >= 7, got {ns.abi_version}"
+    print(f"[PASS] ABI version={ns.abi_version}, version={ns.version} (v7 backwards-compat)")
 
     # 1. v17 QSP / QSVT Phase-Angle Synthesizer
     qsp_cases = (
