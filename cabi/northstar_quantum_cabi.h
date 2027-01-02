@@ -7,10 +7,10 @@
 extern "C" {
 #endif
 
-// Returns semantic version string ("4.0.0")
+// Returns semantic version string ("5.0.0")
 const char* ns_quantum_version(void);
 
-// Returns ABI integer version (4; 100% backwards-compatible with all v1, v2 & v3 symbols)
+// Returns ABI integer version (5; 100% backwards-compatible with all v1-v4 symbols)
 int32_t ns_quantum_abi_version(void);
 
 // ----------------------------------------------------------------------------
@@ -194,6 +194,45 @@ int32_t ns_quantum_lindblad_rk4(
     double* out_fidelity,
     double* out_trace_err,
     double* out_ref_err,
+    double* out_ms,
+    int32_t* out_oracle_passed);
+
+// ----------------------------------------------------------------------------
+// v5.0.0 Symbols
+// ----------------------------------------------------------------------------
+
+// Runs v13 OpenMP Quantum LDPC BP+OSD Monte-Carlo decoder on:
+//   code_id == 0: [[72, 12, 6]] Bivariate Bicycle code (Bravyi et al., Nature 2024)
+//   code_id == 1: [[130, 4, 6]] Hypergraph Product code (Tillich-Zemor)
+// Validates CSS orthogonality, 100% syndrome satisfaction, and p_L < p_phys
+// against frozen v5 oracle. Returns 0 on success.
+int32_t ns_quantum_qldpc_bposd(
+    int32_t code_id,
+    double p_phys,
+    int32_t shots,
+    uint64_t seed,
+    int32_t* out_n,
+    int32_t* out_k,
+    int32_t* out_d,
+    double* out_syndrome_rate,
+    double* out_logical_err_rate,
+    double* out_ms,
+    int32_t* out_oracle_passed);
+
+// Runs v14 15-to-1 Bravyi-Kitaev Magic-State Distillation ([[15, 1, 3]] Reed-Muller
+// CSS stabilizer projector + 2-round 225-to-1 cascade + bit-packed MC).
+// Validates exact P_acc, p_out_r1, p_out_r2 (< 1e-12) and T-factory overhead
+// against frozen v5 oracle. Returns 0 on success.
+int32_t ns_quantum_magic_state_distill(
+    double p_in,
+    int32_t mc_shots,
+    uint64_t seed,
+    double* out_p_acc_r1,
+    double* out_p_out_r1,
+    double* out_p_out_r2,
+    double* out_overhead_r1,
+    double* out_overhead_r2,
+    double* out_err_vs_oracle,
     double* out_ms,
     int32_t* out_oracle_passed);
 

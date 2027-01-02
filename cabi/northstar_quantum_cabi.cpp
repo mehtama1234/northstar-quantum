@@ -4,6 +4,7 @@
 #include "oracle/quantum_v2_oracle.hpp"
 #include "oracle/quantum_v3_oracle.hpp"
 #include "oracle/quantum_v4_oracle.hpp"
+#include "oracle/quantum_v5_oracle.hpp"
 #include "solvers/v1_avx2_omp_statevec.hpp"
 #include "solvers/v2_stabilizer_chp.hpp"
 #include "solvers/v3_vqe_and_qec.hpp"
@@ -16,6 +17,8 @@
 #include "solvers/v10_qml_param_shift.hpp"
 #include "solvers/v11_clifford_t_synth.hpp"
 #include "solvers/v12_lindblad_rk4.hpp"
+#include "solvers/v13_qldpc_bposd.hpp"
+#include "solvers/v14_magic_state_distill.hpp"
 
 #include <chrono>
 #include <cmath>
@@ -28,11 +31,11 @@
 extern "C" {
 
 const char* ns_quantum_version(void) {
-    return "4.0.0";
+    return "5.0.0";
 }
 
 int32_t ns_quantum_abi_version(void) {
-    return 4;
+    return 5;
 }
 
 int32_t ns_quantum_ghz_statevec(
@@ -426,6 +429,76 @@ int32_t ns_quantum_lindblad_rk4(
             *out_ref_err = (n_qubits == 1) ? res.linf_vs_exact : res.linf_vs_scalar;
         }
         if (out_ms) *out_ms = res.avx2_omp_ms;
+        if (out_oracle_passed) *out_oracle_passed = res.oracle_passed ? 1 : 0;
+        return res.oracle_passed ? 0 : -3;
+    } catch (const std::exception&) {
+        return -2;
+    }
+}
+
+// ----------------------------------------------------------------------------
+// v5.0.0 C ABI Exports
+// ----------------------------------------------------------------------------
+
+int32_t ns_quantum_qldpc_bposd(
+    int32_t code_id,
+    double p_phys,
+    int32_t shots,
+    uint64_t seed,
+    int32_t* out_n,
+    int32_t* out_k,
+    int32_t* out_d,
+    double* out_syndrome_rate,
+    double* out_logical_err_rate,
+    double* out_ms,
+    int32_t* out_oracle_passed) {
+    if ((code_id != 0 && code_id != 1) || !std::isfinite(p_phys) ||
+        p_phys <= 0.0 || p_phys >= 0.5 || shots < 1 || shots > 100000) {
+        return -1;
+    }
+    try {
+        const auto code = (code_id == 0)
+            ? ns_quantum::v13::make_bb_72_12_6_code()
+            : ns_quantum::v13::make_hgp_130_4_6_code();
+        const auto res = ns_quantum::v13::run_qldpc_mc_omp(code, p_phys, shots, seed);
+        if (out_n) *out_n = res.n;
+        if (out_k) *out_k = res.k;
+        if (out_d) *out_d = res.d;
+        if (out_syndrome_rate) *out_syndrome_rate = res.syndrome_satisfaction_rate;
+        if (out_logical_err_rate) *out_logical_err_rate = res.logical_error_rate;
+        if (out_ms) *out_ms = res.elapsed_ms;
+        if (out_oracle_passed) *out_oracle_passed = res.oracle_passed ? 1 : 0;
+        return res.oracle_passed ? 0 : -3;
+    } catch (const std::exception&) {
+        return -2;
+    }
+}
+
+int32_t ns_quantum_magic_state_distill(
+    double p_in,
+    int32_t mc_shots,
+    uint64_t seed,
+    double* out_p_acc_r1,
+    double* out_p_out_r1,
+    double* out_p_out_r2,
+    double* out_overhead_r1,
+    double* out_overhead_r2,
+    double* out_err_vs_oracle,
+    double* out_ms,
+    int32_t* out_oracle_passed) {
+    if (!std::isfinite(p_in) || p_in <= 0.0 || p_in >= 0.14 ||
+        mc_shots < 1 || mc_shots > 10000000) {
+        return -1;
+    }
+    try {
+        const auto res = ns_quantum::v14::run_magic_state_distill(p_in, mc_shots, seed, true);
+        if (out_p_acc_r1) *out_p_acc_r1 = res.p_acc_r1;
+        if (out_p_out_r1) *out_p_out_r1 = res.p_out_r1;
+        if (out_p_out_r2) *out_p_out_r2 = res.p_out_r2;
+        if (out_overhead_r1) *out_overhead_r1 = res.overhead_r1;
+        if (out_overhead_r2) *out_overhead_r2 = res.overhead_r2;
+        if (out_err_vs_oracle) *out_err_vs_oracle = res.p_out_err_vs_oracle;
+        if (out_ms) *out_ms = res.elapsed_ms;
         if (out_oracle_passed) *out_oracle_passed = res.oracle_passed ? 1 : 0;
         return res.oracle_passed ? 0 : -3;
     } catch (const std::exception&) {

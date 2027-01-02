@@ -1,4 +1,4 @@
-"""NorthStar-Quantum v3.0.0 — Zero-Dependency Python ctypes SDK."""
+"""NorthStar-Quantum v5.0.0 — Zero-Dependency Python ctypes SDK."""
 
 from __future__ import annotations
 
@@ -165,8 +165,36 @@ class LindbladRk4Result:
     oracle_passed: bool
 
 
+@dataclass(frozen=True)
+class QldpcBpOsdResult:
+    code_id: int
+    n: int
+    k: int
+    d: int
+    p_phys: float
+    shots: int
+    syndrome_satisfaction_rate: float
+    logical_error_rate: float
+    elapsed_ms: float
+    oracle_passed: bool
+
+
+@dataclass(frozen=True)
+class MagicStateDistillResult:
+    p_in: float
+    mc_shots: int
+    p_acc_r1: float
+    p_out_r1: float
+    p_out_r2: float
+    overhead_r1: float
+    overhead_r2: float
+    err_vs_oracle: float
+    elapsed_ms: float
+    oracle_passed: bool
+
+
 class NorthStarQuantum:
-    """Zero-dependency ctypes binding to libnorthstar_quantum.so (ABI v4, v1/v2/v3-compatible)."""
+    """Zero-dependency ctypes binding to libnorthstar_quantum.so (ABI v5, v1-v4 compatible)."""
 
     def __init__(self, lib_path: str | Path | None = None) -> None:
         path = Path(lib_path) if lib_path is not None else _find_library()
@@ -333,6 +361,37 @@ class NorthStarQuantum:
             ctypes.POINTER(ctypes.c_int32),
         ]
         self._lib.ns_quantum_lindblad_rk4.restype = ctypes.c_int32
+
+        # v5 symbols
+        self._lib.ns_quantum_qldpc_bposd.argtypes = [
+            ctypes.c_int32,
+            ctypes.c_double,
+            ctypes.c_int32,
+            ctypes.c_uint64,
+            ctypes.POINTER(ctypes.c_int32),
+            ctypes.POINTER(ctypes.c_int32),
+            ctypes.POINTER(ctypes.c_int32),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_int32),
+        ]
+        self._lib.ns_quantum_qldpc_bposd.restype = ctypes.c_int32
+
+        self._lib.ns_quantum_magic_state_distill.argtypes = [
+            ctypes.c_double,
+            ctypes.c_int32,
+            ctypes.c_uint64,
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_int32),
+        ]
+        self._lib.ns_quantum_magic_state_distill.restype = ctypes.c_int32
 
     @property
     def version(self) -> str:
@@ -732,15 +791,101 @@ class NorthStarQuantum:
             oracle_passed=bool(passed.value),
         )
 
+    def qldpc_bposd(
+        self,
+        code_id: int = 0,
+        p_phys: float = 0.01,
+        shots: int = 1000,
+        seed: int = 5000,
+    ) -> QldpcBpOsdResult:
+        n = ctypes.c_int32()
+        k = ctypes.c_int32()
+        d = ctypes.c_int32()
+        syn_rate = ctypes.c_double()
+        log_err = ctypes.c_double()
+        ms = ctypes.c_double()
+        passed = ctypes.c_int32()
+        rc = self._lib.ns_quantum_qldpc_bposd(
+            code_id,
+            p_phys,
+            shots,
+            seed,
+            ctypes.byref(n),
+            ctypes.byref(k),
+            ctypes.byref(d),
+            ctypes.byref(syn_rate),
+            ctypes.byref(log_err),
+            ctypes.byref(ms),
+            ctypes.byref(passed),
+        )
+        if rc != 0:
+            raise RuntimeError(f"ns_quantum_qldpc_bposd failed with rc={rc}")
+        return QldpcBpOsdResult(
+            code_id=code_id,
+            n=n.value,
+            k=k.value,
+            d=d.value,
+            p_phys=p_phys,
+            shots=shots,
+            syndrome_satisfaction_rate=syn_rate.value,
+            logical_error_rate=log_err.value,
+            elapsed_ms=ms.value,
+            oracle_passed=bool(passed.value),
+        )
+
+    def magic_state_distill(
+        self,
+        p_in: float = 0.01,
+        mc_shots: int = 50000,
+        seed: int = 9001,
+    ) -> MagicStateDistillResult:
+        p_acc1 = ctypes.c_double()
+        p_out1 = ctypes.c_double()
+        p_out2 = ctypes.c_double()
+        oh1 = ctypes.c_double()
+        oh2 = ctypes.c_double()
+        err = ctypes.c_double()
+        ms = ctypes.c_double()
+        passed = ctypes.c_int32()
+        rc = self._lib.ns_quantum_magic_state_distill(
+            p_in,
+            mc_shots,
+            seed,
+            ctypes.byref(p_acc1),
+            ctypes.byref(p_out1),
+            ctypes.byref(p_out2),
+            ctypes.byref(oh1),
+            ctypes.byref(oh2),
+            ctypes.byref(err),
+            ctypes.byref(ms),
+            ctypes.byref(passed),
+        )
+        if rc != 0:
+            raise RuntimeError(f"ns_quantum_magic_state_distill failed with rc={rc}")
+        return MagicStateDistillResult(
+            p_in=p_in,
+            mc_shots=mc_shots,
+            p_acc_r1=p_acc1.value,
+            p_out_r1=p_out1.value,
+            p_out_r2=p_out2.value,
+            overhead_r1=oh1.value,
+            overhead_r2=oh2.value,
+            err_vs_oracle=err.value,
+            elapsed_ms=ms.value,
+            oracle_passed=bool(passed.value),
+        )
+
 
 __all__ = [
     "CliffordTSynthResult",
     "GhzResult",
     "LindbladRk4Result",
+    "MagicStateDistillResult",
     "MpsGhzResult",
     "NoisyBellResult",
     "NorthStarQuantum",
     "QaoaMaxCutResult",
+    "QldpcBpOsdResult",
     "QmlParamShiftResult",
     "ShorFactorResult",
     "StabilizerResult",

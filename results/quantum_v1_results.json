@@ -6,9 +6,9 @@
   "cpu_threads": 4,
   "all_gates_passed": true,
   "statevector_benchmarks": [
-    {"n_qubits": 14, "amplitudes": 16384, "gates": 1570, "v0_ms": 145.716425, "v1_ms": 28.242006, "speedup": 5.159564, "linf_vs_v0": 6.803e-17, "norm_error": 4.174e-14, "oracle_verified": true},
-    {"n_qubits": 18, "amplitudes": 262144, "gates": 1690, "v0_ms": 2545.132409, "v1_ms": 273.769164, "speedup": 9.296637, "linf_vs_v0": 1.911e-17, "norm_error": 3.642e-14, "oracle_verified": true},
-    {"n_qubits": 20, "amplitudes": 1048576, "gates": 1750, "v0_ms": 11147.708901, "v1_ms": 928.210567, "speedup": 12.009892, "linf_vs_v0": 1.108e-17, "norm_error": 6.017e-14, "oracle_verified": true}
+    {"n_qubits": 14, "amplitudes": 16384, "gates": 1570, "v0_ms": 145.002739, "v1_ms": 24.939282, "speedup": 5.814231, "linf_vs_v0": 6.803e-17, "norm_error": 4.174e-14, "oracle_verified": true},
+    {"n_qubits": 18, "amplitudes": 262144, "gates": 1690, "v0_ms": 2571.876881, "v1_ms": 249.444906, "speedup": 10.310400, "linf_vs_v0": 1.911e-17, "norm_error": 3.642e-14, "oracle_verified": true},
+    {"n_qubits": 20, "amplitudes": 1048576, "gates": 1750, "v0_ms": 10941.561870, "v1_ms": 859.558892, "speedup": 12.729275, "linf_vs_v0": 1.108e-17, "norm_error": 6.017e-14, "oracle_verified": true}
   ],
   "stabilizer_cross_verify": {
     "n_qubits": 12,
@@ -17,9 +17,9 @@
     "passed": true
   },
   "stabilizer_benchmarks": [
-    {"n_qubits": 64, "depth": 10, "ghz_ms": 0.070298, "clifford_ms": 0.391189, "parity_ok": true},
-    {"n_qubits": 256, "depth": 10, "ghz_ms": 1.295447, "clifford_ms": 4.828082, "parity_ok": true},
-    {"n_qubits": 1024, "depth": 10, "ghz_ms": 45.704494, "clifford_ms": 74.676483, "parity_ok": true}
+    {"n_qubits": 64, "depth": 10, "ghz_ms": 0.062556, "clifford_ms": 0.350168, "parity_ok": true},
+    {"n_qubits": 256, "depth": 10, "ghz_ms": 1.336036, "clifford_ms": 4.340147, "parity_ok": true},
+    {"n_qubits": 1024, "depth": 10, "ghz_ms": 45.060559, "clifford_ms": 74.580573, "parity_ok": true}
   ],
   "vqe_h2": [
     {"bond_length_angstrom": 0.735, "hf_energy_ha": -1.1166843871, "vqe_energy_ha": -1.1372701747, "exact_energy_ha": -1.1372701747, "abs_error_ha": 4.441e-16, "iterations": 3, "oracle_passed": true},

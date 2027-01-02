@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Audit quantum_v1/v2/v3/v4_results.json and generate Zero-CDN site/index.html."""
+"""Audit quantum_v1/v2/v3/v4/v5_results.json and generate Zero-CDN site/index.html."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ RESULTS_V1_PATH = REPO_ROOT / "results" / "quantum_v1_results.json"
 RESULTS_V2_PATH = REPO_ROOT / "results" / "quantum_v2_results.json"
 RESULTS_V3_PATH = REPO_ROOT / "results" / "quantum_v3_results.json"
 RESULTS_V4_PATH = REPO_ROOT / "results" / "quantum_v4_results.json"
+RESULTS_V5_PATH = REPO_ROOT / "results" / "quantum_v5_results.json"
 SITE_PATH = REPO_ROOT / "site" / "index.html"
 
 
@@ -173,6 +174,166 @@ def audit_v4_results(data: dict) -> None:
         assert r["min_eigenvalue"] >= -1e-14
         if r["n_qubits"] >= 2:
             assert r["linf_vs_scalar"] < 1e-12
+
+
+def audit_v5_results(data: dict) -> None:
+    assert data.get("version") == "5.0.0"
+    assert data.get("measured_on_silicon") is True
+    assert data.get("gpu_measured") is False
+    assert data.get("all_gates_passed") is True
+
+    qldpc = data["qldpc_benchmarks"]
+    assert len(qldpc) >= 6
+    for r in qldpc:
+        assert r["oracle_passed"] is True
+        assert r["exact_match_scalar_omp"] is True
+        assert r["syndrome_satisfaction_rate"] == 1.0
+        assert r["logical_error_rate"] < r["p_phys"]
+
+    msd = data["magic_state_distillation_benchmarks"]
+    assert len(msd) >= 4
+    for r in msd:
+        assert r["oracle_passed"] is True
+        assert r["p_out_err_vs_oracle"] < 1e-12
+        assert r["p_acc_err_vs_oracle"] < 1e-12
+        assert r["p_out_r1"] < r["p_in"]
+        assert r["p_out_r2"] < r["p_out_r1"]
+
+    cub = data["magic_state_cubic_scaling"]
+    assert cub["oracle_passed"] is True
+    assert 2.85 <= cub["measured_slope"] <= 3.15
+
+    sw = data["tfactory_omp_sweep"]
+    assert sw["all_passed"] is True
+    assert sw["exact_match_scalar_omp"] is True
+    assert sw["max_p_out_err"] < 1e-12
+    assert sw["max_p_acc_err"] < 1e-12
+    assert sw["max_p_out_r2_err"] < 1e-12
+
+
+def build_v5_qldpc_svg(rows: list[dict]) -> str:
+    w, h = 560, 260
+    pad_l, pad_r, pad_t, pad_b = 58, 24, 34, 48
+    plot_w = w - pad_l - pad_r
+    plot_h = h - pad_t - pad_b
+
+    p_vals = sorted({r["p_phys"] for r in rows})
+    max_y = max(max(p_vals), max(r["logical_error_rate"] for r in rows)) * 1.15
+    codes = [("BB_72_12_6", "#22d3ee"), ("HGP_130_4_6", "#a78bfa")]
+
+    bars = []
+    step = plot_w / len(p_vals)
+    gw = min(30.0, step * 0.24)
+    for idx, p in enumerate(p_vals):
+        cx = pad_l + step * (idx + 0.5)
+        # Break-even physical error reference bar
+        ph = (p / max_y) * plot_h
+        py = pad_t + plot_h - ph
+        bars.append(
+            f'<rect x="{cx - 1.5 * gw:.1f}" y="{py:.1f}" width="{gw:.1f}" height="{ph:.1f}" '
+            f'rx="3" fill="#475569" opacity="0.65"/>'
+        )
+        for ci, (cname, color) in enumerate(codes):
+            match = next(r for r in rows if r["code_name"] == cname and abs(r["p_phys"] - p) < 1e-9)
+            bh = max(3.0, (match["logical_error_rate"] / max_y) * plot_h)
+            by = pad_t + plot_h - bh
+            bx = cx + (-0.5 + ci) * gw + 2.0 * (ci + 1)
+            lbl = f"{match['logical_error_rate']:.4f}" if match["logical_error_rate"] > 0 else "0"
+            bars.append(
+                f'<rect x="{bx:.1f}" y="{by:.1f}" width="{gw:.1f}" height="{bh:.1f}" '
+                f'rx="3" fill="{color}" opacity="0.92"/>'
+                f'<text x="{bx + gw / 2:.1f}" y="{by - 4:.1f}" fill="{color}" font-size="9.5" '
+                f'font-weight="600" text-anchor="middle">{lbl}</text>'
+            )
+        bars.append(
+            f'<text x="{cx:.1f}" y="{pad_t + plot_h + 18}" fill="#cbd5e1" font-size="11" '
+            f'text-anchor="middle">p = {p:.3f}</text>'
+        )
+
+    legend = (
+        f'<rect x="{pad_l + 8}" y="{pad_t + 4}" width="10" height="10" rx="2" fill="#475569"/>'
+        f'<text x="{pad_l + 22}" y="{pad_t + 13}" fill="#94a3b8" font-size="10">Physical p</text>'
+        f'<rect x="{pad_l + 96}" y="{pad_t + 4}" width="10" height="10" rx="2" fill="#22d3ee"/>'
+        f'<text x="{pad_l + 110}" y="{pad_t + 13}" fill="#22d3ee" font-size="10">BB [[72,12,6]]</text>'
+        f'<rect x="{pad_l + 204}" y="{pad_t + 4}" width="10" height="10" rx="2" fill="#a78bfa"/>'
+        f'<text x="{pad_l + 218}" y="{pad_t + 13}" fill="#a78bfa" font-size="10">HGP [[130,4,6]]</text>'
+    )
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="100%" '
+        f'style="max-width:{w}px;background:#0f172a;border-radius:10px">'
+        f'<text x="{w/2:.1f}" y="20" fill="#f8fafc" font-size="13" font-weight="600" '
+        f'text-anchor="middle">v13 qLDPC BP+OSD Logical Error Suppression (p_L &lt; p_phys, 100% Syn)</text>'
+        f'<line x1="{pad_l}" y1="{pad_t + plot_h}" x2="{w - pad_r}" y2="{pad_t + plot_h}" stroke="#475569"/>'
+        f'<line x1="{pad_l}" y1="{pad_t}" x2="{pad_l}" y2="{pad_t + plot_h}" stroke="#475569"/>'
+        + "".join(bars)
+        + legend
+        + f'<text x="{w/2:.1f}" y="{h - 8}" fill="#94a3b8" font-size="11" text-anchor="middle">'
+        f'Physical Z-Error Rate p (3,000 BP+OSD shots/pt, 100% GF(2) syndrome match)</text>'
+        f"</svg>"
+    )
+
+
+def build_v5_distill_svg(rows: list[dict], cubic: dict) -> str:
+    w, h = 560, 260
+    pad_l, pad_r, pad_t, pad_b = 62, 24, 34, 48
+    plot_w = w - pad_l - pad_r
+    plot_h = h - pad_t - pad_b
+
+    # Log10 y-axis from 1e-16 to 1e-1
+    y_min_log, y_max_log = -16.0, -1.0
+
+    def map_y(val: float) -> float:
+        lv = max(y_min_log, min(y_max_log, math.log10(max(val, 1e-16))))
+        return pad_t + plot_h * (1.0 - (lv - y_min_log) / (y_max_log - y_min_log))
+
+    step = plot_w / len(rows)
+    pts_in, pts_r1, pts_r2 = [], [], []
+    markers = []
+    for idx, r in enumerate(rows):
+        cx = pad_l + step * (idx + 0.5)
+        y_in = map_y(r["p_in"])
+        y_r1 = map_y(r["p_out_r1"])
+        y_r2 = map_y(r["p_out_r2"])
+        pts_in.append(f"{cx:.1f},{y_in:.1f}")
+        pts_r1.append(f"{cx:.1f},{y_r1:.1f}")
+        pts_r2.append(f"{cx:.1f},{y_r2:.1f}")
+        markers.append(
+            f'<circle cx="{cx:.1f}" cy="{y_in:.1f}" r="4" fill="#94a3b8"/>'
+            f'<circle cx="{cx:.1f}" cy="{y_r1:.1f}" r="4.5" fill="#38bdf8"/>'
+            f'<text x="{cx:.1f}" y="{y_r1 - 8:.1f}" fill="#38bdf8" font-size="9.5" text-anchor="middle">{r["p_out_r1"]:.1e}</text>'
+            f'<circle cx="{cx:.1f}" cy="{y_r2:.1f}" r="4.5" fill="#34d399"/>'
+            f'<text x="{cx:.1f}" y="{y_r2 - 8:.1f}" fill="#34d399" font-size="9.5" text-anchor="middle">{r["p_out_r2"]:.1e}</text>'
+            f'<text x="{cx:.1f}" y="{pad_t + plot_h + 18}" fill="#cbd5e1" font-size="11" text-anchor="middle">p={r["p_in"]:.3f}</text>'
+        )
+
+    grid = []
+    for exp in (-15, -12, -9, -6, -3):
+        gy = map_y(10.0 ** exp)
+        grid.append(
+            f'<line x1="{pad_l}" y1="{gy:.1f}" x2="{w - pad_r}" y2="{gy:.1f}" stroke="#1e293b"/>'
+            f'<text x="{pad_l - 6}" y="{gy + 3:.1f}" fill="#64748b" font-size="9.5" text-anchor="end">1e{exp}</text>'
+        )
+
+    legend = (
+        f'<text x="{pad_l + 8}" y="{pad_t + 12}" fill="#94a3b8" font-size="10">&#9679; Input p</text>'
+        f'<text x="{pad_l + 78}" y="{pad_t + 12}" fill="#38bdf8" font-size="10">&#9679; 1-Round (15-to-1)</text>'
+        f'<text x="{pad_l + 196}" y="{pad_t + 12}" fill="#34d399" font-size="10">&#9679; 2-Round (225-to-1)</text>'
+    )
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="100%" '
+        f'style="max-width:{w}px;background:#0f172a;border-radius:10px">'
+        f'<text x="{w/2:.1f}" y="20" fill="#f8fafc" font-size="13" font-weight="600" '
+        f'text-anchor="middle">v14 15-to-1 &amp; 225-to-1 Cubic Distillation (Slope={cubic["measured_slope"]:.2f}, ~35p&sup3;)</text>'
+        + "".join(grid)
+        + f'<polyline fill="none" stroke="#94a3b8" stroke-dasharray="4 3" stroke-width="1.8" points="{" ".join(pts_in)}"/>'
+        f'<polyline fill="none" stroke="#38bdf8" stroke-width="2.2" points="{" ".join(pts_r1)}"/>'
+        f'<polyline fill="none" stroke="#34d399" stroke-width="2.2" points="{" ".join(pts_r2)}"/>'
+        + "".join(markers)
+        + legend
+        + f'<text x="{w/2:.1f}" y="{h - 8}" fill="#94a3b8" font-size="11" text-anchor="middle">'
+        f'Input Magic-State Error p ([[15,1,3]] Reed-Muller, oracle err &lt; 1e-12)</text>'
+        f"</svg>"
+    )
 
 
 def build_v4_clifford_t_svg(rows: list[dict]) -> str:
@@ -630,11 +791,17 @@ def main() -> int:
     v2 = json.loads(RESULTS_V2_PATH.read_text(encoding="utf-8"))
     v3 = json.loads(RESULTS_V3_PATH.read_text(encoding="utf-8"))
     v4 = json.loads(RESULTS_V4_PATH.read_text(encoding="utf-8"))
+    v5 = json.loads(RESULTS_V5_PATH.read_text(encoding="utf-8"))
     audit_v1_results(v1)
     audit_v2_results(v2)
     audit_v3_results(v3)
     audit_v4_results(v4)
+    audit_v5_results(v5)
 
+    v5_qldpc_svg = build_v5_qldpc_svg(v5["qldpc_benchmarks"])
+    v5_distill_svg = build_v5_distill_svg(
+        v5["magic_state_distillation_benchmarks"], v5["magic_state_cubic_scaling"]
+    )
     v4_ct_svg = build_v4_clifford_t_svg(v4["clifford_t_benchmarks"])
     v4_sp_svg = build_v4_speedup_svg(v4)
     trotter_conv_svg = build_trotter_conv_svg(v3["trotter_convergence"])
@@ -645,6 +812,38 @@ def main() -> int:
     qec_svg = build_qec_svg(v1["surface_code_qec"])
 
     # KPI highlights
+    v5_bb_01 = next(
+        r for r in v5["qldpc_benchmarks"]
+        if r["code_name"] == "BB_72_12_6" and abs(r["p_phys"] - 0.01) < 1e-6
+    )
+    v5_hgp_01 = next(
+        r for r in v5["qldpc_benchmarks"]
+        if r["code_name"] == "HGP_130_4_6" and abs(r["p_phys"] - 0.01) < 1e-6
+    )
+    v5_msd_01 = next(
+        r for r in v5["magic_state_distillation_benchmarks"]
+        if abs(r["p_in"] - 0.01) < 1e-6
+    )
+    v5_cubic = v5["magic_state_cubic_scaling"]
+    v5_sweep = v5["tfactory_omp_sweep"]
+
+    qldpc_rows_html = "".join(
+        f"<tr><td>{r['code_name']} [[{r['n']},{r['k']},{r['d']}]]</td>"
+        f"<td>{r['p_phys']:.3f}</td><td>{100*r['syndrome_satisfaction_rate']:.1f}%</td>"
+        f"<td class='ok'>{r['logical_error_rate']:.5f}</td>"
+        f"<td>{100*r['bp_converged_rate']:.1f}% / {100*r['osd_fallback_rate']:.1f}%</td>"
+        f"<td>{r['scalar_ms']:.1f} &rarr; {r['omp_ms']:.1f} ms (<span class='ok'>{r['speedup']:.2f}x</span>)</td>"
+        f"<td class='ok'>{'ORACLE PASS' if r['oracle_passed'] else 'FAIL'}</td></tr>"
+        for r in v5["qldpc_benchmarks"]
+    )
+    msd_rows_html = "".join(
+        f"<tr><td>{r['p_in']:.3f}</td><td>{r['p_acc_r1']:.6f}</td>"
+        f"<td class='ok'>{r['p_out_r1']:.3e}</td><td class='ok'>{r['p_out_r2']:.3e}</td>"
+        f"<td>{r['overhead_r1']:.2f} / {r['overhead_r2']:.1f}</td>"
+        f"<td>{r['p_out_err_vs_oracle']:.1e}</td>"
+        f"<td class='ok'>{'ORACLE PASS' if r['oracle_passed'] else 'FAIL'}</td></tr>"
+        for r in v5["magic_state_distillation_benchmarks"]
+    )
     qml_tr = v4["qml_vqc_training"]
     qml_b64 = v4["qml_batch_speedup_benchmarks"][0]
     ct_rows_data = v4["clifford_t_benchmarks"]
@@ -778,7 +977,7 @@ def main() -> int:
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>NorthStar-Quantum v4.0.0 — Hardware-Verified QML, Clifford+T, Lindblad, QPE, Trotter, VQE, MPS &amp; QEC Dashboard</title>
+<title>NorthStar-Quantum v5.0.0 — Hardware-Verified qLDPC BP+OSD, 15-to-1 Magic-State Distillation, QML, Clifford+T, Lindblad &amp; QEC Dashboard</title>
 <style>
   * {{ box-sizing: border-box; }}
   body {{ margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #020617; color: #e2e8f0; line-height: 1.5; }}
@@ -786,6 +985,7 @@ def main() -> int:
   h1 {{ margin: 0 0 6px; font-size: 28px; color: #f8fafc; }}
   .sub {{ color: #94a3b8; font-size: 14px; margin-bottom: 24px; }}
   .badge {{ display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #064e3b; color: #6ee7b7; margin: 0 8px 6px 0; }}
+  .badge-v5 {{ background: #164e63; color: #a5f3fc; }}
   .badge-v4 {{ background: #78350f; color: #fde68a; }}
   .badge-v3 {{ background: #701a75; color: #f5d0fe; }}
   .badge-v2 {{ background: #1e3a8a; color: #93c5fd; }}
@@ -793,6 +993,7 @@ def main() -> int:
   .kpi {{ background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 16px; }}
   .kpi .lbl {{ color: #94a3b8; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }}
   .kpi .val {{ font-size: 24px; font-weight: 700; color: #38bdf8; margin-top: 4px; }}
+  .kpi .val-v5 {{ color: #22d3ee; }}
   .kpi .val-v4 {{ color: #fbbf24; }}
   .kpi .val-v3 {{ color: #f472b6; }}
   .kpi .val-v2 {{ color: #4ade80; }}
@@ -809,15 +1010,25 @@ def main() -> int:
 </head>
 <body>
 <div class="wrap">
-  <h1>NorthStar-Quantum v4.0.0</h1>
+  <h1>NorthStar-Quantum v5.0.0</h1>
   <div class="sub">
-    <span class="badge">SILICON VERIFIED ({v4['omp_threads']}x x86_64 AVX2/FMA)</span>
-    <span class="badge badge-v4">QUADRUPLE FROZEN ORACLES (v1 + v2 + v3 + v4 SHA-256)</span>
-    <span class="badge badge-v3">C ABI v4 (100% v1/v2/v3 COMPATIBLE)</span>
+    <span class="badge">SILICON VERIFIED ({v5['omp_threads']}x x86_64 AVX2/FMA)</span>
+    <span class="badge badge-v5">QUINTUPLE FROZEN ORACLES (v1&ndash;v5 SHA-256 &bull; 90/90 TESTS)</span>
+    <span class="badge badge-v4">C ABI v5 (100% v1&ndash;v4 COMPATIBLE)</span>
     <span class="badge">ZERO-CDN SELF-CONTAINED</span>
   </div>
 
   <div class="kpis">
+    <div class="kpi">
+      <div class="lbl">v13 qLDPC BP+OSD (BB &amp; HGP)</div>
+      <div class="val val-v5">p_L={v5_hgp_01['logical_error_rate']:.4f}</div>
+      <div class="det">p=0.01: HGP [[130,4,6]] 30x &bull; BB [[72,12,6]] p_L={v5_bb_01['logical_error_rate']:.4f}</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">v14 15-to-1 &amp; 225-to-1 MSD</div>
+      <div class="val val-v5">{v5_msd_01['p_out_r2']:.1e}</div>
+      <div class="det">p=0.01 &rarr; r1={v5_msd_01['p_out_r1']:.1e} &bull; Slope={v5_cubic['measured_slope']:.2f} &bull; {v5_sweep['speedup']:.2f}x OMP</div>
+    </div>
     <div class="kpi">
       <div class="lbl">v10 QML Param-Shift VQC (6q)</div>
       <div class="val val-v4">{100*qml_tr['test_accuracy']:.1f}% Acc</div>
@@ -862,6 +1073,39 @@ def main() -> int:
       <div class="lbl">v1-v3 Statevec / CHP / QEC</div>
       <div class="val">{row20['speedup']:.2f}x</div>
       <div class="det">20q SV &bull; 1024q CHP ({stab1024['clifford_ms']:.1f} ms) &bull; H2 {vqe0735['abs_error_ha']:.1e} Ha</div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>v13 Quantum LDPC BP+OSD Logical Error Suppression</h2>
+      {v5_qldpc_svg}
+    </div>
+    <div class="card">
+      <h2>v14 15-to-1 &amp; 225-to-1 Bravyi-Kitaev Magic-State Distillation</h2>
+      {v5_distill_svg}
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>v13 qLDPC BP+OSD Benchmarks (BB [[72,12,6]] &amp; HGP [[130,4,6]])</h2>
+      <table>
+        <thead><tr><th>Code</th><th>p_phys</th><th>Syn OK</th><th>p_L</th><th>BP / OSD</th><th>Scalar &rarr; OMP</th><th>Oracle</th></tr></thead>
+        <tbody>{qldpc_rows_html}</tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>v14 15-to-1 Magic-State Distillation &amp; 2-Round T-Factory ([[15,1,3]] RM)</h2>
+      <p style="margin:0 0 10px;color:#94a3b8;font-size:13px">
+        Cubic slope <strong>{v5_cubic['measured_slope']:.3f}</strong> (coeff {v5_cubic['leading_coeff']:.2f} &approx; 35)
+        &bull; {v5_sweep['grid_points']}-pt T-Factory OMP sweep: {v5_sweep['scalar_ms']:.1f} &rarr;
+        <strong>{v5_sweep['omp_ms']:.1f} ms ({v5_sweep['speedup']:.2f}x)</strong>
+      </p>
+      <table>
+        <thead><tr><th>p_in</th><th>P_acc</th><th>p_out (1r)</th><th>p_out (2r)</th><th>T-Overhead (1r/2r)</th><th>Oracle Err</th><th>Oracle</th></tr></thead>
+        <tbody>{msd_rows_html}</tbody>
+      </table>
     </div>
   </div>
 
@@ -1022,7 +1266,7 @@ def main() -> int:
     SITE_PATH.write_text(html, encoding="utf-8")
     print(
         f"[PASS] Audited {RESULTS_V1_PATH.name} + {RESULTS_V2_PATH.name} + "
-        f"{RESULTS_V3_PATH.name} + {RESULTS_V4_PATH.name} "
+        f"{RESULTS_V3_PATH.name} + {RESULTS_V4_PATH.name} + {RESULTS_V5_PATH.name} "
         f"and generated Zero-CDN {SITE_PATH}"
     )
     return 0
