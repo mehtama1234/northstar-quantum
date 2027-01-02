@@ -6,6 +6,7 @@
 #include "oracle/quantum_v4_oracle.hpp"
 #include "oracle/quantum_v5_oracle.hpp"
 #include "oracle/quantum_v6_oracle.hpp"
+#include "oracle/quantum_v7_oracle.hpp"
 #include "solvers/v1_avx2_omp_statevec.hpp"
 #include "solvers/v2_stabilizer_chp.hpp"
 #include "solvers/v3_vqe_and_qec.hpp"
@@ -22,6 +23,8 @@
 #include "solvers/v14_magic_state_distill.hpp"
 #include "solvers/v15_qite_lanczos.hpp"
 #include "solvers/v16_lattice_surgery_cnot.hpp"
+#include "solvers/v17_qsp_qsvt.hpp"
+#include "solvers/v18_quantum_gibbs_tfd.hpp"
 
 #include <chrono>
 #include <cmath>
@@ -34,11 +37,11 @@
 extern "C" {
 
 const char* ns_quantum_version(void) {
-    return "6.0.0";
+    return "7.0.0";
 }
 
 int32_t ns_quantum_abi_version(void) {
-    return 6;
+    return 7;
 }
 
 int32_t ns_quantum_ghz_statevec(
@@ -571,6 +574,86 @@ int32_t ns_quantum_lattice_surgery_cnot(
         if (out_bell_z1z2) *out_bell_z1z2 = res.bell_z1z2;
         if (out_bell_x1x2) *out_bell_x1x2 = res.bell_x1x2;
         if (out_stab_invariance_rate) *out_stab_invariance_rate = res.stabilizer_invariance_rate;
+        if (out_ms) *out_ms = res.elapsed_ms;
+        if (out_oracle_passed) *out_oracle_passed = res.oracle_passed ? 1 : 0;
+        return res.oracle_passed ? 0 : -3;
+    } catch (const std::exception&) {
+        return -2;
+    }
+}
+
+// ----------------------------------------------------------------------------
+// v7.0.0 C ABI Exports
+// ----------------------------------------------------------------------------
+
+int32_t ns_quantum_qsp_qsvt(
+    int32_t target_id,
+    double param,
+    int32_t degree,
+    double max_allowed_error,
+    int32_t* out_degree,
+    int32_t* out_iterations,
+    double* out_max_approx_err,
+    double* out_max_unitarity_err,
+    double* out_max_pq_err,
+    double* out_ms,
+    int32_t* out_oracle_passed) {
+    if (target_id < 0 || target_id > 2 || !std::isfinite(param) || param <= 0.0 ||
+        degree < 0 || degree > 128 || !std::isfinite(max_allowed_error) ||
+        max_allowed_error <= 0.0) {
+        return -1;
+    }
+    if (target_id == 1 && param <= 1.0) {
+        return -1;
+    }
+    try {
+        const auto target = static_cast<ns_quantum::oracle_v7::QspTarget>(target_id);
+        const auto res = ns_quantum::v17::synthesize_qsp_phases(
+            target, param, degree, max_allowed_error);
+        if (out_degree) *out_degree = res.degree;
+        if (out_iterations) *out_iterations = res.iterations;
+        if (out_max_approx_err) *out_max_approx_err = res.max_approx_err;
+        if (out_max_unitarity_err) *out_max_unitarity_err = res.max_unitarity_err;
+        if (out_max_pq_err) *out_max_pq_err = res.max_pq_err;
+        if (out_ms) *out_ms = res.synth_ms;
+        if (out_oracle_passed) *out_oracle_passed = res.oracle_passed ? 1 : 0;
+        return res.oracle_passed ? 0 : -3;
+    } catch (const std::exception&) {
+        return -2;
+    }
+}
+
+int32_t ns_quantum_gibbs_thermal(
+    int32_t model_id,
+    int32_t n_qubits,
+    double J,
+    double h,
+    double beta,
+    double* out_free_energy,
+    double* out_internal_energy,
+    double* out_entropy,
+    double* out_specific_heat,
+    double* out_frobenius_err,
+    double* out_tfd_err,
+    double* out_ms,
+    int32_t* out_oracle_passed) {
+    if ((model_id != 0 && model_id != 1) || n_qubits < 2 || n_qubits > 8 ||
+        !std::isfinite(J) || !std::isfinite(h) || !std::isfinite(beta) || beta <= 0.0) {
+        return -1;
+    }
+    try {
+        const auto model = (model_id == 0)
+            ? ns_quantum::oracle_v7::SpinModel::HeisenbergXXX
+            : ns_quantum::oracle_v7::SpinModel::TFIM;
+        const ns_quantum::oracle_v7::SpinChainSpec spec{model, n_qubits, J, h, false};
+        const bool build_dm = (n_qubits <= 6);
+        const auto res = ns_quantum::v18::run_gibbs_thermalizer(spec, beta, true, build_dm);
+        if (out_free_energy) *out_free_energy = res.free_energy;
+        if (out_internal_energy) *out_internal_energy = res.internal_energy;
+        if (out_entropy) *out_entropy = res.entropy;
+        if (out_specific_heat) *out_specific_heat = res.specific_heat;
+        if (out_frobenius_err) *out_frobenius_err = res.frobenius_err;
+        if (out_tfd_err) *out_tfd_err = res.tfd_partial_trace_err;
         if (out_ms) *out_ms = res.elapsed_ms;
         if (out_oracle_passed) *out_oracle_passed = res.oracle_passed ? 1 : 0;
         return res.oracle_passed ? 0 : -3;

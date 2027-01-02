@@ -222,8 +222,38 @@ class LatticeSurgeryCnotResult:
     oracle_passed: bool
 
 
+@dataclass(frozen=True)
+class QspQsvtResult:
+    target_id: int
+    param: float
+    degree: int
+    iterations: int
+    max_approx_err: float
+    max_unitarity_err: float
+    max_pq_err: float
+    elapsed_ms: float
+    oracle_passed: bool
+
+
+@dataclass(frozen=True)
+class GibbsThermalResult:
+    model_id: int
+    n_qubits: int
+    j: float
+    h: float
+    beta: float
+    free_energy: float
+    internal_energy: float
+    entropy: float
+    specific_heat: float
+    frobenius_err: float
+    tfd_err: float
+    elapsed_ms: float
+    oracle_passed: bool
+
+
 class NorthStarQuantum:
-    """Zero-dependency ctypes binding to libnorthstar_quantum.so (ABI v6, v1-v5 compatible)."""
+    """Zero-dependency ctypes binding to libnorthstar_quantum.so (ABI v7, v1-v6 compatible)."""
 
     def __init__(self, lib_path: str | Path | None = None) -> None:
         path = Path(lib_path) if lib_path is not None else _find_library()
@@ -452,6 +482,39 @@ class NorthStarQuantum:
             ctypes.POINTER(ctypes.c_int32),
         ]
         self._lib.ns_quantum_lattice_surgery_cnot.restype = ctypes.c_int32
+
+        # v7 symbols
+        self._lib.ns_quantum_qsp_qsvt.argtypes = [
+            ctypes.c_int32,
+            ctypes.c_double,
+            ctypes.c_int32,
+            ctypes.c_double,
+            ctypes.POINTER(ctypes.c_int32),
+            ctypes.POINTER(ctypes.c_int32),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_int32),
+        ]
+        self._lib.ns_quantum_qsp_qsvt.restype = ctypes.c_int32
+
+        self._lib.ns_quantum_gibbs_thermal.argtypes = [
+            ctypes.c_int32,
+            ctypes.c_int32,
+            ctypes.c_double,
+            ctypes.c_double,
+            ctypes.c_double,
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_int32),
+        ]
+        self._lib.ns_quantum_gibbs_thermal.restype = ctypes.c_int32
 
     @property
     def version(self) -> str:
@@ -1020,10 +1083,101 @@ class NorthStarQuantum:
             oracle_passed=bool(passed.value),
         )
 
+    def qsp_qsvt(
+        self,
+        target_id: int = 0,
+        param: float = 2.0,
+        degree: int = 0,
+        max_allowed_error: float = 1e-6,
+    ) -> QspQsvtResult:
+        out_deg = ctypes.c_int32()
+        out_iters = ctypes.c_int32()
+        approx_err = ctypes.c_double()
+        unit_err = ctypes.c_double()
+        pq_err = ctypes.c_double()
+        ms = ctypes.c_double()
+        passed = ctypes.c_int32()
+        rc = self._lib.ns_quantum_qsp_qsvt(
+            target_id,
+            param,
+            degree,
+            max_allowed_error,
+            ctypes.byref(out_deg),
+            ctypes.byref(out_iters),
+            ctypes.byref(approx_err),
+            ctypes.byref(unit_err),
+            ctypes.byref(pq_err),
+            ctypes.byref(ms),
+            ctypes.byref(passed),
+        )
+        if rc != 0:
+            raise RuntimeError(f"ns_quantum_qsp_qsvt failed with rc={rc}")
+        return QspQsvtResult(
+            target_id=target_id,
+            param=param,
+            degree=out_deg.value,
+            iterations=out_iters.value,
+            max_approx_err=approx_err.value,
+            max_unitarity_err=unit_err.value,
+            max_pq_err=pq_err.value,
+            elapsed_ms=ms.value,
+            oracle_passed=bool(passed.value),
+        )
+
+    def gibbs_thermal(
+        self,
+        model_id: int = 0,
+        n_qubits: int = 4,
+        j: float = 1.0,
+        h: float = 0.0,
+        beta: float = 1.0,
+    ) -> GibbsThermalResult:
+        free_e = ctypes.c_double()
+        int_e = ctypes.c_double()
+        ent = ctypes.c_double()
+        cv = ctypes.c_double()
+        frob = ctypes.c_double()
+        tfd = ctypes.c_double()
+        ms = ctypes.c_double()
+        passed = ctypes.c_int32()
+        rc = self._lib.ns_quantum_gibbs_thermal(
+            model_id,
+            n_qubits,
+            j,
+            h,
+            beta,
+            ctypes.byref(free_e),
+            ctypes.byref(int_e),
+            ctypes.byref(ent),
+            ctypes.byref(cv),
+            ctypes.byref(frob),
+            ctypes.byref(tfd),
+            ctypes.byref(ms),
+            ctypes.byref(passed),
+        )
+        if rc != 0:
+            raise RuntimeError(f"ns_quantum_gibbs_thermal failed with rc={rc}")
+        return GibbsThermalResult(
+            model_id=model_id,
+            n_qubits=n_qubits,
+            j=j,
+            h=h,
+            beta=beta,
+            free_energy=free_e.value,
+            internal_energy=int_e.value,
+            entropy=ent.value,
+            specific_heat=cv.value,
+            frobenius_err=frob.value,
+            tfd_err=tfd.value,
+            elapsed_ms=ms.value,
+            oracle_passed=bool(passed.value),
+        )
+
 
 __all__ = [
     "CliffordTSynthResult",
     "GhzResult",
+    "GibbsThermalResult",
     "LatticeSurgeryCnotResult",
     "LindbladRk4Result",
     "MagicStateDistillResult",
@@ -1034,6 +1188,7 @@ __all__ = [
     "QiteLanczosResult",
     "QldpcBpOsdResult",
     "QmlParamShiftResult",
+    "QspQsvtResult",
     "ShorFactorResult",
     "StabilizerResult",
     "SurfaceCodeResult",

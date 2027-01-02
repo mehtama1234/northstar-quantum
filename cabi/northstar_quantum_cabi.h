@@ -7,10 +7,10 @@
 extern "C" {
 #endif
 
-// Returns semantic version string ("6.0.0")
+// Returns semantic version string ("7.0.0")
 const char* ns_quantum_version(void);
 
-// Returns ABI integer version (6; 100% backwards-compatible with all v1-v5 symbols)
+// Returns ABI integer version (7; 100% backwards-compatible with all v1-v6 symbols)
 int32_t ns_quantum_abi_version(void);
 
 // ----------------------------------------------------------------------------
@@ -275,6 +275,55 @@ int32_t ns_quantum_lattice_surgery_cnot(
     int32_t* out_bell_z1z2,
     int32_t* out_bell_x1x2,
     double* out_stab_invariance_rate,
+    double* out_ms,
+    int32_t* out_oracle_passed);
+
+// ----------------------------------------------------------------------------
+// v7.0.0 Symbols
+// ----------------------------------------------------------------------------
+
+// Runs v17 Quantum Signal Processing (QSP) / QSVT symmetric phase-angle
+// synthesizer & SU(2) verifier for:
+//   target_id == 0: Jacobi-Anger Hamiltonian simulation f(x) = cos(param * x)
+//   target_id == 1: QSVT / HHL matrix inversion f(x) = 1/(2*param*x) on [-1,-1/p]U[1/p,1]
+//   target_id == 2: Eigenvalue sign/threshold filter f(x) = 0.9 * erf(param * x)
+// Validates SU(2) unitarity (< 1e-13), |P|^2 + (1-x^2)|Q|^2 = 1 (< 1e-13),
+// polynomial parity, and sup-norm approximation error against frozen v7 oracle.
+// Returns 0 on success.
+int32_t ns_quantum_qsp_qsvt(
+    int32_t target_id,
+    double param,
+    int32_t degree,
+    double max_allowed_error,
+    int32_t* out_degree,
+    int32_t* out_iterations,
+    double* out_max_approx_err,
+    double* out_max_unitarity_err,
+    double* out_max_pq_err,
+    double* out_ms,
+    int32_t* out_oracle_passed);
+
+// Runs v18 AVX2+OpenMP Quantum Gibbs State (rho_beta = exp(-beta H) / Z) &
+// Thermofield-Double (|TFD(beta)>) thermalizer on:
+//   model_id == 0: 1D Heisenberg XXX spin chain (n_qubits in 2..8)
+//   model_id == 1: 1D Transverse-Field Ising Model (TFIM, n_qubits in 2..8)
+// For n_qubits <= 6, builds full rho_beta & |TFD(beta)> and verifies trace,
+// Hermiticity, PSD, Helmholtz free energy, entropy, specific heat, Frobenius
+// match (< 1e-11), and TFD partial trace against frozen v7 ED oracle.
+// For n_qubits == 8, verifies exact Chebyshev thermal expectations against ED.
+// Returns 0 on success.
+int32_t ns_quantum_gibbs_thermal(
+    int32_t model_id,
+    int32_t n_qubits,
+    double J,
+    double h,
+    double beta,
+    double* out_free_energy,
+    double* out_internal_energy,
+    double* out_entropy,
+    double* out_specific_heat,
+    double* out_frobenius_err,
+    double* out_tfd_err,
     double* out_ms,
     int32_t* out_oracle_passed);
 

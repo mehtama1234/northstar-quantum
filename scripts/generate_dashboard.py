@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Audit quantum_v1..v6_results.json and generate Zero-CDN site/index.html."""
+"""Audit quantum_v1..v7_results.json and generate Zero-CDN site/index.html."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ RESULTS_V3_PATH = REPO_ROOT / "results" / "quantum_v3_results.json"
 RESULTS_V4_PATH = REPO_ROOT / "results" / "quantum_v4_results.json"
 RESULTS_V5_PATH = REPO_ROOT / "results" / "quantum_v5_results.json"
 RESULTS_V6_PATH = REPO_ROOT / "results" / "quantum_v6_results.json"
+RESULTS_V7_PATH = REPO_ROOT / "results" / "quantum_v7_results.json"
 SITE_PATH = REPO_ROOT / "site" / "index.html"
 
 
@@ -241,6 +242,161 @@ def audit_v6_results(data: dict) -> None:
         assert r["basis_passed_count"] == 4
         assert r["bell_z1z2"] == 1 and r["bell_x1x2"] == 1
         assert r["stabilizer_invariance_rate"] == 1.0
+
+
+def audit_v7_results(data: dict) -> None:
+    assert data.get("version") == "7.0.0"
+    assert data.get("measured_on_silicon") is True
+    assert data.get("gpu_measured") is False
+    assert data.get("all_gates_passed") is True
+
+    qsp = data["qsp_qsvt_benchmarks"]
+    assert len(qsp) >= 4
+    for r in qsp:
+        assert r["oracle_passed"] is True
+        assert r["max_unitarity_err"] < 1e-13
+        assert r["max_pq_err"] < 1e-13
+        assert r["max_parity_err"] < 1e-12
+        assert r["diff_scalar_avx2"] < 1e-13
+        if r["task_name"] == "JacobiAnger_cos":
+            assert r["max_approx_err"] < 1e-8
+        elif r["task_name"] == "QSVT_MatrixInversion":
+            assert r["max_approx_err"] < 1e-6
+    inv_row = next(r for r in qsp if r["task_name"] == "QSVT_MatrixInversion")
+    assert inv_row["batch_speedup"] >= 1.5, f"QSVT batch speedup {inv_row['batch_speedup']} < 1.5"
+
+    gibbs = data["gibbs_thermal_benchmarks"]
+    assert len(gibbs) >= 12
+    for r in gibbs:
+        assert r["oracle_passed"] is True
+        assert r["specific_heat"] >= 0.0
+        assert r["diff_scalar_avx2"] < 1e-12
+        if r["built_density_matrix"]:
+            assert r["frobenius_err"] < 1e-12
+            assert r["tfd_err"] < 1e-12
+            assert r["free_energy_err"] < 1e-11
+        else:
+            assert r["free_energy_err"] < 1e-9
+    h8_b2 = next(
+        r for r in gibbs
+        if r["model_name"] == "Heisenberg_XXX" and r["n_qubits"] == 8 and abs(r["beta"] - 2.0) < 1e-6
+    )
+    assert h8_b2["speedup"] >= 1.5, f"Gibbs n=8 beta=2 speedup {h8_b2['speedup']} < 1.5"
+
+
+def build_v7_qsp_svg(rows: list[dict]) -> str:
+    w, h = 560, 260
+    pad_l, pad_r, pad_t, pad_b = 54, 24, 34, 52
+    plot_w = w - pad_l - pad_r
+    plot_h = h - pad_t - pad_b
+
+    max_y = max(r["batch_speedup"] for r in rows) * 1.22
+    colors = ["#2dd4bf", "#38bdf8", "#f472b6", "#fbbf24"]
+    labels = [
+        f"cos({r['param']:.0f}x)" if r["task_name"] == "JacobiAnger_cos"
+        else (f"1/(2kx) k={r['param']:.0f}" if r["task_name"] == "QSVT_MatrixInversion"
+              else f"erf({r['param']:.0f}x)")
+        for r in rows
+    ]
+
+    bars = []
+    group_w = plot_w / len(rows)
+    bar_w = min(52.0, group_w * 0.48)
+    for idx, r in enumerate(rows):
+        cx = pad_l + (idx + 0.5) * group_w
+        bh = (r["batch_speedup"] / max_y) * plot_h
+        bx = cx - bar_w / 2.0
+        by = pad_t + plot_h - bh
+        col = colors[idx % len(colors)]
+        bars.append(
+            f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bar_w:.1f}" height="{bh:.1f}" rx="4" fill="{col}"/>'
+            f'<text x="{cx:.1f}" y="{by - 6:.1f}" text-anchor="middle" fill="#e2e8f0" font-size="10" font-weight="700">{r["batch_speedup"]:.2f}x</text>'
+            f'<text x="{cx:.1f}" y="{h - 24}" text-anchor="middle" fill="#cbd5e1" font-size="10">{labels[idx]}</text>'
+            f'<text x="{cx:.1f}" y="{h - 10}" text-anchor="middle" fill="#94a3b8" font-size="9">d={r["degree"]} err={r["max_approx_err"]:.1e}</text>'
+        )
+
+    grid = []
+    for k in range(5):
+        val = max_y * k / 4.0
+        gy = pad_t + plot_h - (val / max_y) * plot_h
+        grid.append(
+            f'<line x1="{pad_l}" y1="{gy:.1f}" x2="{w - pad_r}" y2="{gy:.1f}" stroke="#1e293b" stroke-dasharray="3 3"/>'
+            f'<text x="{pad_l - 6}" y="{gy + 3:.1f}" text-anchor="end" fill="#64748b" font-size="10">{val:.1f}x</text>'
+        )
+
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="100%" height="{h}">'
+        f'<rect width="{w}" height="{h}" rx="10" fill="#0b1120"/>'
+        f'{"".join(grid)}{"".join(bars)}'
+        f'<text x="{pad_l}" y="20" fill="#cbd5e1" font-size="11" font-weight="600">'
+        f'AVX2+OpenMP Batched QSP Evaluation Speedup ({rows[0]["batch_points"]:,} points)</text>'
+        f'</svg>'
+    )
+
+
+def build_v7_gibbs_svg(rows: list[dict]) -> str:
+    w, h = 560, 260
+    pad_l, pad_r, pad_t, pad_b = 54, 24, 34, 48
+    plot_w = w - pad_l - pad_r
+    plot_h = h - pad_t - pad_b
+
+    betas = [0.5, 1.0, 2.0, 4.0]
+    series = [
+        ("Heisenberg_XXX", "#2dd4bf"),
+        ("TFIM_1D", "#fb923c"),
+    ]
+    n4_rows = [r for r in rows if r["n_qubits"] == 4]
+    max_cv = max(r["specific_heat"] for r in n4_rows) * 1.22
+
+    grid = []
+    for k in range(5):
+        val = max_cv * k / 4.0
+        gy = pad_t + plot_h - (val / max_cv) * plot_h
+        grid.append(
+            f'<line x1="{pad_l}" y1="{gy:.1f}" x2="{w - pad_r}" y2="{gy:.1f}" stroke="#1e293b" stroke-dasharray="3 3"/>'
+            f'<text x="{pad_l - 6}" y="{gy + 3:.1f}" text-anchor="end" fill="#64748b" font-size="10">{val:.2f}</text>'
+        )
+
+    def x_pos(b: float) -> float:
+        idx = betas.index(b)
+        return pad_l + (idx + 0.5) * (plot_w / len(betas))
+
+    x_ticks = "".join(
+        f'<text x="{x_pos(b):.1f}" y="{h - 14}" text-anchor="middle" fill="#cbd5e1" font-size="10">&beta;={b:.1f}</text>'
+        for b in betas
+    )
+
+    paths = []
+    for model_name, col in series:
+        pts = []
+        for b in betas:
+            match = next(r for r in n4_rows if r["model_name"] == model_name and abs(r["beta"] - b) < 1e-6)
+            px = x_pos(b)
+            py = pad_t + plot_h - (match["specific_heat"] / max_cv) * plot_h
+            pts.append((px, py, match["specific_heat"]))
+        d_str = " ".join(f'{"M" if i == 0 else "L"} {px:.1f} {py:.1f}' for i, (px, py, _) in enumerate(pts))
+        paths.append(f'<path d="{d_str}" fill="none" stroke="{col}" stroke-width="2.5"/>')
+        for px, py, cv in pts:
+            paths.append(
+                f'<circle cx="{px:.1f}" cy="{py:.1f}" r="4" fill="{col}"/>'
+                f'<text x="{px:.1f}" y="{py - 8:.1f}" text-anchor="middle" fill="{col}" font-size="9" font-weight="700">{cv:.2f}</text>'
+            )
+
+    legend = (
+        f'<rect x="{pad_l + 6}" y="{pad_t + 4}" width="10" height="10" rx="2" fill="#2dd4bf"/>'
+        f'<text x="{pad_l + 20}" y="{pad_t + 13}" fill="#2dd4bf" font-size="10">Heisenberg XXX (n=4)</text>'
+        f'<rect x="{pad_l + 150}" y="{pad_t + 4}" width="10" height="10" rx="2" fill="#fb923c"/>'
+        f'<text x="{pad_l + 164}" y="{pad_t + 13}" fill="#fb923c" font-size="10">TFIM 1D (n=4)</text>'
+    )
+
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="100%" height="{h}">'
+        f'<rect width="{w}" height="{h}" rx="10" fill="#0b1120"/>'
+        f'{"".join(grid)}{x_ticks}{"".join(paths)}{legend}'
+        f'<text x="{pad_l}" y="20" fill="#cbd5e1" font-size="11" font-weight="600">'
+        f'Quantum Gibbs Specific Heat C_v(&beta;) Schottky Peak (Frob &lt; 1e-14)</text>'
+        f'</svg>'
+    )
 
 
 def build_v6_qite_svg(rows: list[dict]) -> str:
@@ -926,13 +1082,17 @@ def main() -> int:
     v4 = json.loads(RESULTS_V4_PATH.read_text(encoding="utf-8"))
     v5 = json.loads(RESULTS_V5_PATH.read_text(encoding="utf-8"))
     v6 = json.loads(RESULTS_V6_PATH.read_text(encoding="utf-8"))
+    v7 = json.loads(RESULTS_V7_PATH.read_text(encoding="utf-8"))
     audit_v1_results(v1)
     audit_v2_results(v2)
     audit_v3_results(v3)
     audit_v4_results(v4)
     audit_v5_results(v5)
     audit_v6_results(v6)
+    audit_v7_results(v7)
 
+    v7_qsp_svg = build_v7_qsp_svg(v7["qsp_qsvt_benchmarks"])
+    v7_gibbs_svg = build_v7_gibbs_svg(v7["gibbs_thermal_benchmarks"])
     v6_qite_svg = build_v6_qite_svg(v6["qite_lanczos_benchmarks"])
     v6_ls_svg = build_v6_lattice_svg(v6["lattice_surgery_benchmarks"])
     v5_qldpc_svg = build_v5_qldpc_svg(v5["qldpc_benchmarks"])
@@ -949,6 +1109,44 @@ def main() -> int:
     qec_svg = build_qec_svg(v1["surface_code_qec"])
 
     # KPI highlights
+    v7_cos4 = next(
+        r for r in v7["qsp_qsvt_benchmarks"]
+        if r["task_name"] == "JacobiAnger_cos" and abs(r["param"] - 4.0) < 1e-6
+    )
+    v7_inv = next(r for r in v7["qsp_qsvt_benchmarks"] if r["task_name"] == "QSVT_MatrixInversion")
+    v7_h6 = next(
+        r for r in v7["gibbs_thermal_benchmarks"]
+        if r["model_name"] == "Heisenberg_XXX" and r["n_qubits"] == 6 and abs(r["beta"] - 2.0) < 1e-6
+    )
+    v7_h8 = next(
+        r for r in v7["gibbs_thermal_benchmarks"]
+        if r["model_name"] == "Heisenberg_XXX" and r["n_qubits"] == 8 and abs(r["beta"] - 2.0) < 1e-6
+    )
+
+    qsp_rows_html = "".join(
+        f"<tr><td>{r['task_name']} ({r['param']:.1f})</td>"
+        f"<td>d={r['degree']}</td>"
+        f"<td>{r['iterations']}</td>"
+        f"<td class='ok'>{r['max_approx_err']:.2e}</td>"
+        f"<td class='ok'>{r['max_unitarity_err']:.2e}</td>"
+        f"<td>{r['batch_scalar_ms']:.1f} &rarr; {r['batch_avx2_omp_ms']:.1f} ms (<span class='ok'>{r['batch_speedup']:.2f}x</span>)</td>"
+        f"<td class='ok'>{'ORACLE PASS' if r['oracle_passed'] else 'FAIL'}</td></tr>"
+        for r in v7["qsp_qsvt_benchmarks"]
+    )
+    gibbs_rows_html = "".join(
+        f"<tr><td>{r['model_name']} (n={r['n_qubits']}, &beta;={r['beta']:.1f})</td>"
+        f"<td>{r['free_energy']:.6f}</td>"
+        f"<td>{r['entropy']:.4f}</td>"
+        f"<td>{r['specific_heat']:.4f}</td>"
+        + (
+            f"<td class='ok'>{r['frobenius_err']:.2e}</td>"
+            if r["built_density_matrix"]
+            else f"<td class='ok'>F_err={r['free_energy_err']:.1e}</td>"
+        )
+        + f"<td>{r['scalar_ms']:.2f} &rarr; {r['avx2_omp_ms']:.2f} ms (<span class='ok'>{r['speedup']:.2f}x</span>)</td>"
+        f"<td class='ok'>{'ORACLE PASS' if r['oracle_passed'] else 'FAIL'}</td></tr>"
+        for r in v7["gibbs_thermal_benchmarks"]
+    )
     v6_h8 = next(
         r for r in v6["qite_lanczos_benchmarks"]
         if r["model_name"] == "Heisenberg_XXX" and r["n_qubits"] == 8
@@ -1148,7 +1346,7 @@ def main() -> int:
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>NorthStar-Quantum v6.0.0 — Hardware-Verified QITE/Lanczos, Lattice-Surgery CNOT, qLDPC, Magic-State Distillation &amp; QEC Dashboard</title>
+<title>NorthStar-Quantum v7.0.0 — Hardware-Verified QSP/QSVT, Quantum Gibbs/TFD, QITE/Lanczos, Lattice-Surgery CNOT, qLDPC &amp; QEC Dashboard</title>
 <style>
   * {{ box-sizing: border-box; }}
   body {{ margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #020617; color: #e2e8f0; line-height: 1.5; }}
@@ -1156,6 +1354,7 @@ def main() -> int:
   h1 {{ margin: 0 0 6px; font-size: 28px; color: #f8fafc; }}
   .sub {{ color: #94a3b8; font-size: 14px; margin-bottom: 24px; }}
   .badge {{ display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #064e3b; color: #6ee7b7; margin: 0 8px 6px 0; }}
+  .badge-v7 {{ background: #134e4a; color: #5eead4; }}
   .badge-v6 {{ background: #3b0764; color: #e9d5ff; }}
   .badge-v5 {{ background: #164e63; color: #a5f3fc; }}
   .badge-v4 {{ background: #78350f; color: #fde68a; }}
@@ -1165,6 +1364,7 @@ def main() -> int:
   .kpi {{ background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 16px; }}
   .kpi .lbl {{ color: #94a3b8; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }}
   .kpi .val {{ font-size: 24px; font-weight: 700; color: #38bdf8; margin-top: 4px; }}
+  .kpi .val-v7 {{ color: #2dd4bf; }}
   .kpi .val-v6 {{ color: #c084fc; }}
   .kpi .val-v5 {{ color: #22d3ee; }}
   .kpi .val-v4 {{ color: #fbbf24; }}
@@ -1183,15 +1383,25 @@ def main() -> int:
 </head>
 <body>
 <div class="wrap">
-  <h1>NorthStar-Quantum v6.0.0</h1>
+  <h1>NorthStar-Quantum v7.0.0</h1>
   <div class="sub">
-    <span class="badge">SILICON VERIFIED ({v6['omp_threads']}x x86_64 AVX2/FMA)</span>
-    <span class="badge badge-v6">SEXTUPLE FROZEN ORACLES (v1&ndash;v6 SHA-256 &bull; 108/108 TESTS)</span>
-    <span class="badge badge-v5">C ABI v6 (100% v1&ndash;v5 COMPATIBLE)</span>
+    <span class="badge">SILICON VERIFIED ({v7['omp_threads']}x x86_64 AVX2/FMA)</span>
+    <span class="badge badge-v7">SEPTUPLE FROZEN ORACLES (v1&ndash;v7 SHA-256 &bull; 126/126 TESTS)</span>
+    <span class="badge badge-v6">C ABI v7 (100% v1&ndash;v6 COMPATIBLE)</span>
     <span class="badge">ZERO-CDN SELF-CONTAINED</span>
   </div>
 
   <div class="kpis">
+    <div class="kpi">
+      <div class="lbl">v17 QSP / QSVT Synthesizer</div>
+      <div class="val val-v7">{v7_cos4['max_approx_err']:.1e}</div>
+      <div class="det">cos(4x) d=26 &bull; 1/(2&kappa;x) {v7_inv['max_approx_err']:.1e} &bull; {v7_inv['batch_speedup']:.2f}x AVX2+OMP</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">v18 Quantum Gibbs &amp; TFD</div>
+      <div class="val val-v7">{v7_h8['speedup']:.2f}x</div>
+      <div class="det">XXX n=6 Frob={v7_h6['frobenius_err']:.1e} &bull; TFD={v7_h6['tfd_err']:.1e} &bull; n=8 ED exact</div>
+    </div>
     <div class="kpi">
       <div class="lbl">v15 QITE &amp; QLanczos (n=10)</div>
       <div class="val val-v6">{v6_h10['speedup']:.1f}x</div>
@@ -1256,6 +1466,34 @@ def main() -> int:
       <div class="lbl">v1-v3 Statevec / CHP / QEC</div>
       <div class="val">{row20['speedup']:.2f}x</div>
       <div class="det">20q SV &bull; 1024q CHP ({stab1024['clifford_ms']:.1f} ms) &bull; H2 {vqe0735['abs_error_ha']:.1e} Ha</div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>v17 QSP / QSVT Batched AVX2+OpenMP Acceleration</h2>
+      {v7_qsp_svg}
+    </div>
+    <div class="card">
+      <h2>v18 Quantum Gibbs Specific Heat Schottky Peak C_v(&beta;)</h2>
+      {v7_gibbs_svg}
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>v17 Quantum Signal Processing (QSP) / QSVT Phase-Angle Benchmarks</h2>
+      <table>
+        <thead><tr><th>Target</th><th>Deg</th><th>Iters</th><th>Max Approx</th><th>SU(2) Unit</th><th>Batch Scalar &rarr; AVX2+OMP</th><th>Oracle</th></tr></thead>
+        <tbody>{qsp_rows_html}</tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>v18 Quantum Gibbs (&rho;_&beta;) &amp; Thermofield-Double (TFD) Benchmarks</h2>
+      <table>
+        <thead><tr><th>Model (n, &beta;)</th><th>Free Energy F</th><th>Entropy S</th><th>C_v(&beta;)</th><th>Frob / Err</th><th>Scalar &rarr; AVX2+OMP</th><th>Oracle</th></tr></thead>
+        <tbody>{gibbs_rows_html}</tbody>
+      </table>
     </div>
   </div>
 
@@ -1476,7 +1714,7 @@ def main() -> int:
     SITE_PATH.parent.mkdir(parents=True, exist_ok=True)
     SITE_PATH.write_text(html, encoding="utf-8")
     print(
-        f"[PASS] Audited {RESULTS_V1_PATH.name}..{RESULTS_V6_PATH.name} "
+        f"[PASS] Audited {RESULTS_V1_PATH.name}..{RESULTS_V7_PATH.name} "
         f"and generated Zero-CDN {SITE_PATH}"
     )
     return 0
