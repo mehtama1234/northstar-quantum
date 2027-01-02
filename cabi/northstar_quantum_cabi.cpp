@@ -8,6 +8,7 @@
 #include "oracle/quantum_v6_oracle.hpp"
 #include "oracle/quantum_v7_oracle.hpp"
 #include "oracle/quantum_v8_oracle.hpp"
+#include "oracle/quantum_v9_oracle.hpp"
 #include "solvers/v1_avx2_omp_statevec.hpp"
 #include "solvers/v2_stabilizer_chp.hpp"
 #include "solvers/v3_vqe_and_qec.hpp"
@@ -28,6 +29,8 @@
 #include "solvers/v18_quantum_gibbs_tfd.hpp"
 #include "solvers/v19_hhl_linear_solver.hpp"
 #include "solvers/v20_color_code_qec.hpp"
+#include "solvers/v21_quantum_amplitude_estimation.hpp"
+#include "solvers/v22_randomized_benchmarking.hpp"
 
 #include <chrono>
 #include <cmath>
@@ -40,11 +43,11 @@
 extern "C" {
 
 const char* ns_quantum_version(void) {
-    return "8.0.0";
+    return "9.0.0";
 }
 
 int32_t ns_quantum_abi_version(void) {
-    return 8;
+    return 9;
 }
 
 int32_t ns_quantum_ghz_statevec(
@@ -732,6 +735,96 @@ int32_t ns_quantum_color_code_bench(
         if (out_syndrome_rate) *out_syndrome_rate = res.syndrome_satisfaction_rate;
         if (out_weight_t_recovery_rate) *out_weight_t_recovery_rate = res.weight_t_recovery_rate;
         if (out_transversal_fid_err) *out_transversal_fid_err = res.transversal_max_fid_err;
+        if (out_ms) *out_ms = res.elapsed_ms;
+        if (out_oracle_passed) *out_oracle_passed = res.oracle_passed ? 1 : 0;
+        return res.oracle_passed ? 0 : -3;
+    } catch (const std::exception&) {
+        return -2;
+    }
+}
+
+// ----------------------------------------------------------------------------
+// v9.0.0 C ABI Exports
+// ----------------------------------------------------------------------------
+
+int32_t ns_quantum_amplitude_estimation(
+    int32_t problem_id,
+    int32_t n_index_qubits,
+    int32_t m_eval_qubits,
+    double strike,
+    double iqae_eps,
+    uint64_t seed,
+    double* out_exact_amplitude,
+    double* out_qae_amplitude,
+    double* out_qae_err,
+    double* out_iqae_amplitude,
+    double* out_iqae_err,
+    double* out_unitarity_err,
+    double* out_eigenvalue_err,
+    double* out_ms,
+    int32_t* out_oracle_passed) {
+    if ((problem_id != 0 && problem_id != 1) ||
+        n_index_qubits < 1 || n_index_qubits > 6 ||
+        m_eval_qubits < 4 || m_eval_qubits > 11 ||
+        !std::isfinite(strike) || strike <= 0.0 ||
+        !std::isfinite(iqae_eps) || iqae_eps <= 0.0 || iqae_eps > 0.2) {
+        return -1;
+    }
+    try {
+        const auto spec = (problem_id == 0)
+            ? ns_quantum::oracle_v9::make_sin2_quadrature_problem(n_index_qubits)
+            : ns_quantum::oracle_v9::make_european_call_problem(
+                  n_index_qubits, 100.0, strike, 0.05, 0.20, 1.0);
+        const auto res = ns_quantum::v21::run_canonical_qae(
+            spec, m_eval_qubits, true, iqae_eps, seed, true);
+        if (out_exact_amplitude) *out_exact_amplitude = res.exact_amplitude;
+        if (out_qae_amplitude) *out_qae_amplitude = res.qae_amplitude;
+        if (out_qae_err) *out_qae_err = res.qae_amplitude_err;
+        if (out_iqae_amplitude) *out_iqae_amplitude = res.iqae_amplitude;
+        if (out_iqae_err) *out_iqae_err = res.iqae_err;
+        if (out_unitarity_err) *out_unitarity_err = res.grover_unitarity_err;
+        if (out_eigenvalue_err) *out_eigenvalue_err = res.eigenvalue_err;
+        if (out_ms) *out_ms = res.elapsed_ms;
+        if (out_oracle_passed) *out_oracle_passed = res.oracle_passed ? 1 : 0;
+        return res.oracle_passed ? 0 : -3;
+    } catch (const std::exception&) {
+        return -2;
+    }
+}
+
+int32_t ns_quantum_rb_ptm_bench(
+    int32_t n_qubits,
+    double p_depol,
+    double gamma_amp,
+    double over_rot_rad,
+    int32_t n_sequences,
+    uint64_t seed,
+    double* out_fit_p,
+    double* out_exact_p,
+    double* out_fit_avg_fidelity,
+    double* out_exact_avg_fidelity,
+    double* out_avg_fidelity_err,
+    double* out_choi_min_eig,
+    double* out_choi_tp_err,
+    double* out_ms,
+    int32_t* out_oracle_passed) {
+    if ((n_qubits != 1 && n_qubits != 2) ||
+        !std::isfinite(p_depol) || p_depol < 0.0 || p_depol >= 0.5 ||
+        !std::isfinite(gamma_amp) || gamma_amp < 0.0 || gamma_amp >= 0.5 ||
+        !std::isfinite(over_rot_rad) ||
+        n_sequences < 16 || n_sequences > 10000) {
+        return -1;
+    }
+    try {
+        const auto res = ns_quantum::v22::run_clifford_rb(
+            n_qubits, p_depol, gamma_amp, over_rot_rad, n_sequences, seed, nullptr, true);
+        if (out_fit_p) *out_fit_p = res.fit_p;
+        if (out_exact_p) *out_exact_p = res.exact_p;
+        if (out_fit_avg_fidelity) *out_fit_avg_fidelity = res.fit_avg_fidelity;
+        if (out_exact_avg_fidelity) *out_exact_avg_fidelity = res.exact_avg_fidelity;
+        if (out_avg_fidelity_err) *out_avg_fidelity_err = res.avg_fidelity_err;
+        if (out_choi_min_eig) *out_choi_min_eig = res.choi_min_eigenvalue;
+        if (out_choi_tp_err) *out_choi_tp_err = res.choi_tp_err;
         if (out_ms) *out_ms = res.elapsed_ms;
         if (out_oracle_passed) *out_oracle_passed = res.oracle_passed ? 1 : 0;
         return res.oracle_passed ? 0 : -3;

@@ -7,10 +7,10 @@
 extern "C" {
 #endif
 
-// Returns semantic version string ("8.0.0")
+// Returns semantic version string ("9.0.0")
 const char* ns_quantum_version(void);
 
-// Returns ABI integer version (8; 100% backwards-compatible with all v1-v7 symbols)
+// Returns ABI integer version (9; 100% backwards-compatible with all v1-v8 symbols)
 int32_t ns_quantum_abi_version(void);
 
 // ----------------------------------------------------------------------------
@@ -368,6 +368,54 @@ int32_t ns_quantum_color_code_bench(
     double* out_syndrome_rate,
     double* out_weight_t_recovery_rate,
     double* out_transversal_fid_err,
+    double* out_ms,
+    int32_t* out_oracle_passed);
+
+// ----------------------------------------------------------------------------
+// v9.0.0 Symbols
+// ----------------------------------------------------------------------------
+
+// Runs v21 Certified Canonical & Iterative Quantum Amplitude Estimation (QAE/IQAE):
+//   problem_id == 0: Numerical quadrature int_0^1 sin^2(x) dx
+//   problem_id == 1: European Call Option payoff (S0=100, K=strike, r=0.05, sigma=0.20, T=1.0)
+// Validates Grover unitarity (< 1e-13), eigenvalues (< 1e-13), Brassard bound, and IQAE
+// against frozen v9 oracle. Returns 0 on success.
+int32_t ns_quantum_amplitude_estimation(
+    int32_t problem_id,
+    int32_t n_index_qubits,
+    int32_t m_eval_qubits,
+    double strike,
+    double iqae_eps,
+    uint64_t seed,
+    double* out_exact_amplitude,
+    double* out_qae_amplitude,
+    double* out_qae_err,
+    double* out_iqae_amplitude,
+    double* out_iqae_err,
+    double* out_unitarity_err,
+    double* out_eigenvalue_err,
+    double* out_ms,
+    int32_t* out_oracle_passed);
+
+// Runs v22 Certified 1-Qubit or 2-Qubit Clifford Randomized Benchmarking (RB) +
+// PTM/Choi CPTP Process Verification under depolarizing (p_depol), amplitude-damping
+// (gamma_amp), and coherent over-rotation (over_rot_rad) noise.
+// Validates Choi CP (lambda_min >= -1e-12), TP (< 1e-13), and RB decay rate match
+// to analytical F_avg (< 5e-3) against frozen v9 oracle. Returns 0 on success.
+int32_t ns_quantum_rb_ptm_bench(
+    int32_t n_qubits,
+    double p_depol,
+    double gamma_amp,
+    double over_rot_rad,
+    int32_t n_sequences,
+    uint64_t seed,
+    double* out_fit_p,
+    double* out_exact_p,
+    double* out_fit_avg_fidelity,
+    double* out_exact_avg_fidelity,
+    double* out_avg_fidelity_err,
+    double* out_choi_min_eig,
+    double* out_choi_tp_err,
     double* out_ms,
     int32_t* out_oracle_passed);
 

@@ -18,7 +18,7 @@
       "p_ancilla_1": 0.2473383437,
       "ancilla_prob_exact": 0.2473383437,
       "ancilla_prob_err": 7.49400541622e-16,
-      "elapsed_ms": 0.761694,
+      "elapsed_ms": 0.810412,
       "oracle_passed": true
     },
     {
@@ -34,7 +34,7 @@
       "p_ancilla_1": 0.196615392569,
       "ancilla_prob_exact": 0.196615392569,
       "ancilla_prob_err": 3.9135361618e-15,
-      "elapsed_ms": 1.524681,
+      "elapsed_ms": 2.107054,
       "oracle_passed": true
     },
     {
@@ -50,7 +50,7 @@
       "p_ancilla_1": 0.214168587821,
       "ancilla_prob_exact": 0.214168587821,
       "ancilla_prob_err": 6.10622663544e-16,
-      "elapsed_ms": 3.733148,
+      "elapsed_ms": 3.824114,
       "oracle_passed": true
     }
   ],
@@ -64,9 +64,9 @@
     "max_residual": 0.00207365479323,
     "max_unitarity_err": 1.15463194561e-14,
     "max_ancilla_prob_err": 1.02418074022e-14,
-    "scalar_ms": 266.035173,
-    "omp_ms": 87.979979,
-    "speedup": 3.02381491816,
+    "scalar_ms": 260.699895,
+    "omp_ms": 114.179882,
+    "speedup": 2.28323843425,
     "all_passed": true
   },
   "color_code_codes": [
@@ -107,9 +107,9 @@
   ],
   "color_code_threshold_sweep": {
     "shots_per_point": 250000,
-    "scalar_ms": 267.192704,
-    "omp_ms": 88.762054,
-    "speedup": 3.0102131706,
+    "scalar_ms": 264.313069,
+    "omp_ms": 100.57984,
+    "speedup": 2.62789311456,
     "threshold_monotonic_ok": true,
     "all_passed": true,
     "points": [

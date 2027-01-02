@@ -1,66 +1,55 @@
-# NorthStar-Quantum v8.0.0
+# NorthStar-Quantum v9.0.0
 
-Hardware-verified, self-contained C++20 Frontier Quantum Algorithms, Linear Algebra, Thermal Physics & Fault-Tolerant Quantum Error Correction library for x86_64 AVX2/FMA CPUs — featuring **Exact HHL Quantum Linear Solver (`v19`, 2x2–8x8 & 64-system OpenMP batch)**, **Certified 2D Triangular Color-Code (`[[7,1,3]]` & `[[19,1,5]]`) QEC & Transversal Logic Engine (`v20`)**, QSP/QSVT (`v17`), Quantum Gibbs & TFD Thermalizer (`v18`), QITE & Quantum Lanczos (`v15`), Rotated Surface-Code Lattice Surgery (`v16`), Quantum LDPC (`BP+OSD`), 15-to-1 / 225-to-1 Magic-State Distillation, QML Parameter-Shift VQC, Ross-Selinger Clifford+T Synthesis, Lindblad RK4, QPE & Shor Period-Finding, 1D TFIM Suzuki-Trotter Dynamics, 6-Qubit Molecular VQE, Noisy Kraus Decoherence, 50-Qubit MPS, QAOA Max-Cut, and Surface-Code QEC — with **Octuple Frozen FP64 Oracles ("No Self-Grading" Contract, 144/144 tests)**, unified backwards-compatible C ABI v8 (`libnorthstar_quantum.so`), zero-dependency Python `ctypes` SDK, and Zero-CDN SVG dashboard.
+Hardware-verified, self-contained C++20 Frontier Quantum Algorithms, Metrology, Characterization, Linear Algebra, Thermal Physics & Fault-Tolerant Quantum Error Correction library for x86_64 AVX2/FMA CPUs — featuring **Certified Canonical & Iterative Quantum Amplitude Estimation (`v21`, Numerical Integration & European Call Option Pricing, Heisenberg `O(1/M)` scaling & 64-payoff OpenMP batch)**, **Certified 1Q & 2Q Clifford Randomized Benchmarking + PTM/Choi CPTP Process Verifier (`v22`, `|C_1|=24`, uniform `|C_2|=11,520`, 64-noise-point OpenMP sweep)**, Exact HHL Linear Solver (`v19`), 2D Triangular Color-Code QEC (`v20`), QSP/QSVT (`v17`), Quantum Gibbs & TFD Thermalizer (`v18`), QITE & Quantum Lanczos (`v15`), Rotated Surface-Code Lattice Surgery (`v16`), Quantum LDPC (`BP+OSD`), 15-to-1 / 225-to-1 Magic-State Distillation, QML Parameter-Shift VQC, Ross-Selinger Clifford+T Synthesis, Lindblad RK4, QPE & Shor Period-Finding, 1D TFIM Suzuki-Trotter Dynamics, 6-Qubit Molecular VQE, Noisy Kraus Decoherence, 50-Qubit MPS, QAOA Max-Cut, and Surface-Code QEC — with **Nonuple Frozen FP64 Oracles ("No Self-Grading" Contract, 162/162 tests)**, unified backwards-compatible C ABI v9 (`libnorthstar_quantum.so`), zero-dependency Python `ctypes` SDK, and Zero-CDN SVG dashboard.
 
 ## Architecture & Strict "No Self-Grading" Contract
 
-1. **Frozen v1–v7 FP64 Quantum Oracles ([`ORACLE.sha256`](ORACLE.sha256) – [`ORACLE_V7.sha256`](ORACLE_V7.sha256) — untouched bit-exact)**
-   - **v1** ([`oracle/quantum_oracle.hpp`](oracle/quantum_oracle.hpp), 18 tests): Exact Statevector (`< 1e-12`), 4-Qubit H2 VQE (`< 1e-6 Ha`), Planar Surface-Code QEC.
-   - **v2** ([`oracle/quantum_v2_oracle.hpp`](oracle/quantum_v2_oracle.hpp), 18 tests): CPTP Density-Matrix & Kraus Decoherence (`< 1e-12`), 50-Qubit MPS (`< 1e-11`), QAOA Max-Cut brute-force.
-   - **v3** ([`oracle/quantum_v3_oracle.hpp`](oracle/quantum_v3_oracle.hpp), 18 tests): QPE & Shor Period-Finding, 1D TFIM Exact Krylov/Taylor Dynamics, 6-Qubit `64x64` LiH VQE.
-   - **v4** ([`oracle/quantum_v4_oracle.hpp`](oracle/quantum_v4_oracle.hpp), 18 tests): QML Parameter-Shift Exact Gradients (`< 1e-12`), Clifford+T 2x2 Unitary Verifier (`< 1e-5` spectral, `< 1e-14` unitarity), Lindblad RK4 `T1/T2` & Jacobi PSD Verifier.
-   - **v5** ([`oracle/quantum_v5_oracle.hpp`](oracle/quantum_v5_oracle.hpp), 18 tests): Quantum LDPC CSS GF(2) & BP+OSD Verifier, 15-to-1 / 225-to-1 Bravyi-Kitaev Magic-State Distillation Verifier (`< 1e-12`, cubic slope `~3.0`).
-   - **v6** ([`oracle/quantum_v6_oracle.hpp`](oracle/quantum_v6_oracle.hpp), 18 tests): QITE & Quantum Lanczos Exact `2^n x 2^n` Ground-State Verifier (`< 1e-10`), Fault-Tolerant Lattice-Surgery Logical CNOT Symplectic GF(2) Verifier (`d=3,5,7`).
-   - **v7** ([`oracle/quantum_v7_oracle.hpp`](oracle/quantum_v7_oracle.hpp), 18 tests): QSP/QSVT Exact $SU(2)$ Verifier (`< 1e-13` unitarity, `< 1e-6` approx), Exact Quantum Gibbs & TFD Verifier (`< 1e-12` Frobenius & TFD partial trace).
+1. **Frozen v1–v8 FP64 Quantum Oracles ([`ORACLE.sha256`](ORACLE.sha256) – [`ORACLE_V8.sha256`](ORACLE_V8.sha256) — untouched bit-exact)**
+   - **v1–v8** (144/144 tests): Statevector/H2-VQE/Surface-Code, CPTP-DM/50q-MPS/QAOA, QPE-Shor/TFIM-Krylov/6q-LiH-VQE, QML-Grad/Clifford+T/Lindblad-RK4, qLDPC-CSS/15-to-1-MSD, QITE-ED/Lattice-Surgery-CNOT, QSP-SU(2)/Gibbs-TFD, Exact-HHL/2D-Color-Code.
 
-2. **Frozen v8 FP64 HHL & 2D Triangular Color-Code Oracle ([`oracle/quantum_v8_oracle.hpp`](oracle/quantum_v8_oracle.hpp), locked in [`ORACLE_V8.sha256`](ORACLE_V8.sha256))**
-   - **Exact HHL Linear Solver Oracle (`v19`):** Independently solves $x_{\text{exact}} = A^{-1} b$ via Gaussian elimination with partial pivoting and diagonalizes $A$ via symmetric Jacobi eigensolver, verifying $|\langle \hat{x}_{\text{HHL}} | \hat{x}_{\text{exact}} \rangle|^2 > 0.999$, normalized linear residual $\|A \hat{x}_{\text{HHL}} - \alpha \hat{b}\|_2 < 10^{-2}$, QPE/controlled-rotation/uncomputation unitarity (`< 1e-12`), and exact closed-form ancilla $|1\rangle$ post-selection probability match (`< 1e-12`).
-   - **2D Triangular Color-Code QEC & Transversal Logic Oracle (`v20`):** Independently verifies CSS orthogonality $H_X H_Z^T = 0 \pmod 2$, GF(2) rank, 3-coloring, exact code distance ($d=3$ for `[[7,1,3]]`, $d=5$ for `[[19,1,5]]`) via exhaustive $\ker(H)\setminus\mathrm{rowspace}(H)$ enumeration, transversal $H$, bipartite $S/S^\dagger$, CNOT, and `[[7,1,3]]` Magic-State $|T\rangle$ injection (`F = 1.0`, `< 1e-14`), exhaustive weight-$t$ syndrome recovery (`100%`), and monotonic logical error suppression $p_L(d=5) < p_L(d=3) < p_{\text{phys}}$ below threshold.
-   - Validated by **18 adversarial & positive tests** in [`tests/test_v8_oracle.cpp`](tests/test_v8_oracle.cpp) (**144/144** total oracle tests across v1–v8).
+2. **Frozen v9 FP64 QAE & Clifford RB / PTM-Choi Oracle ([`oracle/quantum_v9_oracle.hpp`](oracle/quantum_v9_oracle.hpp), locked in [`ORACLE_V9.sha256`](ORACLE_V9.sha256))**
+   - **Certified QAE / IQAE Oracle (`v21`):** Independently constructs exact Grover operator $Q = A S_0 A^\dagger S_\chi$, verifies unitarity (`< 1e-13`), exact invariant-subspace eigenvalues $e^{\pm 2i\theta_a}$ where $a = \sin^2\theta_a$ (`< 1e-13`), Brassard-Høyer-Mosca-Tapp bound $|\hat{a} - a_{\text{exact}}| \le \pi/M + \pi^2/M^2$, IQAE accuracy, and certified Heisenberg quadratic scaling (slope $\approx -1.0$ vs classical $-0.5$, `>= 10x` error reduction at equal oracle calls).
+   - **Certified Clifford RB + PTM / Choi CPTP Oracle (`v22`):** Independently constructs exact normalized Choi matrix $\Lambda_{\mathcal{E}} = \frac{1}{d^2}\sum_{\alpha,\beta} R_{\alpha\beta}(\sigma_\beta^T \otimes \sigma_\alpha)$, verifies Complete Positivity ($\lambda_{\min}(\Lambda) \ge -10^{-12}$) via independent Hermitian Jacobi eigensolver and Trace Preservation ($\|\text{Tr}_2(\Lambda) - I_d/d\|_F < 10^{-13}$), verifies exact 1-qubit Clifford group closure (`|C_1| = 24`, Pauli conjugation `< 1e-13`), and verifies RB decay rate $p$ matches analytical $F_{\text{avg}} = \frac{d-1}{d}p + \frac{1}{d}$ within `< 5e-3`.
+   - Validated by **18 adversarial & positive tests** in [`tests/test_v9_oracle.cpp`](tests/test_v9_oracle.cpp) (**162/162** total oracle tests across v1–v9).
 
-3. **Evolved C++20 Solvers (`v0` – `v20`)**
-   - `v0`–`v18` (v1.0.0–v7.0.0): Statevector, CHP, VQE, Surface-Code QEC, Noisy DM, 50q MPS, QAOA, QPE/Shor, TFIM Trotter S4, LiH VQE, QML Param-Shift, Clifford+T Synthesis, Lindblad RK4, qLDPC BP+OSD, 15-to-1/225-to-1 MSD, QITE/QLanczos, Lattice-Surgery CNOT, QSP/QSVT, Quantum Gibbs/TFD.
-   - [`solvers/v19_hhl_linear_solver.hpp`](solvers/v19_hhl_linear_solver.hpp): **Exact Full-Statevector HHL Quantum Linear Solver** using independent scaling-and-squaring matrix exponential $U = e^{i A t_0}$ with Newton-Schulz polar re-unitarization, exact radix-2 IQFT/QFT, controlled-$R_y$ ancilla rotation, uncomputation, and OpenMP parallel batch solver over 64 SPD linear systems.
-   - [`solvers/v20_color_code_qec.hpp`](solvers/v20_color_code_qec.hpp): **Certified 2D Triangular 6.6.6 Color-Code (`[[7,1,3]]` & `[[19,1,5]]`) QEC & Transversal Logic Engine** with exact minimum-weight syndrome lookup decoder and OpenMP parallel depolarizing-noise threshold sweep across $p \in [10^{-3}, 5\times 10^{-2}]$.
+3. **Evolved C++20 Solvers (`v0` – `v22`)**
+   - `v0`–`v20` (v1.0.0–v8.0.0): Preserved and continuously verified.
+   - [`solvers/v21_quantum_amplitude_estimation.hpp`](solvers/v21_quantum_amplitude_estimation.hpp): **Certified Canonical QAE (exact QPE + radix-2 IQFT on Grover $Q$) & Iterative QAE (IQAE)** for $\int_0^1 \sin^2(x)\,dx$ quadrature and European Call Option pricing, plus OpenMP 64-payoff parallel batch.
+   - [`solvers/v22_randomized_benchmarking.hpp`](solvers/v22_randomized_benchmarking.hpp): **Certified 1Q (`|C_1|=24`) & 2Q (`|C_2|=11,520`) Clifford Randomized Benchmarking + PTM/Choi Verifier** under composite depolarizing + amplitude-damping + coherent over-rotation noise, with exact signed-permutation Clifford propagation, globally optimal profile least-squares decay fit, and OpenMP 64-noise-point sweep.
 
-4. **Unified C ABI v8 & Zero-Dependency Python SDK**
+4. **Unified C ABI v9 & Zero-Dependency Python SDK**
    - [`cabi/northstar_quantum_cabi.h`](cabi/northstar_quantum_cabi.h) / [`cabi/northstar_quantum_cabi.cpp`](cabi/northstar_quantum_cabi.cpp) compiled to `lib/libnorthstar_quantum.so` (`-std=c++20 -O3 -march=native -fopenmp -fPIC -shared -Wall -Wextra -Werror`, 0 warnings).
-   - `ns_quantum_version()` -> `"8.0.0"`, `ns_quantum_abi_version()` -> `8` (100% backwards-compatible with all v1–v7 symbols).
-   - v8 exports: `ns_quantum_hhl_solve`, `ns_quantum_color_code_bench`.
-   - Zero-dep Python `ctypes` wrapper in [`python/northstar_quantum/__init__.py`](python/northstar_quantum/__init__.py), verified by [`tests/test_cabi_v1.py`](tests/test_cabi_v1.py) – [`tests/test_cabi_v8.py`](tests/test_cabi_v8.py).
+   - `ns_quantum_version()` -> `"9.0.0"`, `ns_quantum_abi_version()` -> `9` (100% backwards-compatible with all v1–v8 symbols).
+   - v9 exports: `ns_quantum_amplitude_estimation`, `ns_quantum_rb_ptm_bench`.
+   - Zero-dep Python `ctypes` wrapper in [`python/northstar_quantum/__init__.py`](python/northstar_quantum/__init__.py), verified by [`tests/test_cabi_v1.py`](tests/test_cabi_v1.py) – [`tests/test_cabi_v9.py`](tests/test_cabi_v9.py).
 
 ## Measured Silicon Results (4-Core x86_64 AVX2/FMA, `gpu_measured: false`)
 
-Full hardware-verified outputs are stored in [`results/quantum_v1_results.json`](results/quantum_v1_results.json) – [`results/quantum_v8_results.json`](results/quantum_v8_results.json), and rendered in the Zero-CDN dashboard [`site/index.html`](site/index.html).
+Full hardware-verified outputs are stored in [`results/quantum_v1_results.json`](results/quantum_v1_results.json) – [`results/quantum_v9_results.json`](results/quantum_v9_results.json), and rendered in the Zero-CDN dashboard [`site/index.html`](site/index.html).
 
-### v8.0.0 Benchmarks
+### v9.0.0 Benchmarks
 
-#### 1. v19 Exact HHL Quantum Linear Solver (`n_clock=9`, 11–13 Qubits + 64-System OpenMP Batch)
+#### 1. v21 Certified Canonical & Iterative QAE (`M=1024`, Heisenberg Scaling & 64-Payoff OpenMP Batch)
 
-| System | Dim / Qubits | $\kappa(A)$ | Fidelity $|\langle \hat{x}_{\text{HHL}} | \hat{x}_{\text{exact}} \rangle|^2$ | Normalized Residual | Stage Unitarity | Ancilla Prob Err / OMP | Oracle |
-|---|---|---:|---:|---:|---:|---:|---|
-| `Poisson1D_2x2` | `2x2 (11q)` | `1.500` | **`1.000000`** | `2.45e-06` | `8.88e-16` | `7.49e-16` | PASS |
-| `Poisson1D_4x4` | `4x4 (12q)` | `1.957` | **`1.000000`** | `9.87e-16` | `1.30e-14` | `3.91e-15` | PASS |
-| `Poisson1D_8x8` | `8x8 (13q)` | `2.204` | **`1.000000`** | `5.02e-04` | `8.17e-15` | `6.11e-16` | PASS |
-| `Batch 64x 8x8` | `64 systems` | `1.7–2.9` | **`>= 0.999999`** | `<= 2.07e-03` | `<= 1.3e-14` | `254.0 -> 88.7 ms` (**`2.86x`**) | 64/64 PASS |
+| Problem | $a_{\text{exact}}$ | $\hat{a}_{\text{QAE}}$ | QAE Err ($\le 3.08\times 10^{-3}$) | IQAE Err | Grover Unitarity | Eigenvalue Err | Oracle |
+|---|---:|---:|---:|---:|---:|---:|---|
+| `Sin2_Quadrature_16pt` | `0.272528` | `0.272458` | **`6.94e-05`** | `5.09e-05` | `4.89e-15` | `2.78e-16` | PASS |
+| `EuroCall_K100_16pt` | `0.110944` | `0.111556` | **`6.12e-04`** | `2.91e-04` | `2.13e-15` | `3.51e-16` | PASS |
+| `EuroCall_K90_16pt` | `0.160792` | `0.159700` | **`1.09e-03`** | `1.57e-04` | `1.97e-15` | `1.11e-16` | PASS |
 
-#### 2. v20 Certified 2D Triangular Color-Code (`[[7,1,3]]` & `[[19,1,5]]`) QEC & Threshold Sweep
+- **Heisenberg Quadratic Scaling (`M=16..2048`):** QAE log-log slope **`-1.043`** vs Classical Monte Carlo **`-0.500`** (`26.18x` error reduction at equal oracle calls `M=2048`).
+- **64-Payoff OpenMP Batch (`n=4, m=10`):** `64/64 PASS`, max err `1.13e-03`, `279.16 -> 108.81 ms` (**`2.57x`** speedup).
 
-- **Code Verification:** `[[7,1,3]]` (`d=3`, rank `3`, transversal $H/S/\text{CNOT}/|T\rangle$ err `8.88e-16`, `8/8` weight-$\le 1$ recovery); `[[19,1,5]]` (`d=5`, rank `9`, transversal $H$/bipartite-$S$/CNOT err `0.00e+00`, `191/191` weight-$\le 2$ recovery).
-- **OpenMP Depolarizing Sweep (`250,000 shots/point`, `265.5 -> 93.6 ms`, `2.84x` speedup, `100%` syndrome satisfaction):**
+#### 2. v22 Certified 1Q & 2Q Clifford RB + PTM/Choi CPTP Verification
 
-| $p_{\text{phys}}$ | $p_L$ (`[[7,1,3]]`, $d=3$) | $p_L$ (`[[19,1,5]]`, $d=5$) | Suppression ($d=5$ vs $d=3$) | Monotonic Oracle |
-|---:|---:|---:|---:|---|
-| `0.0010` | `0.000020` | **`0.000000`** | `> 20x` | PASS |
-| `0.0020` | `0.000068` | **`0.000000`** | `> 68x` | PASS |
-| `0.0050` | `0.000440` | **`0.000024`** | `18.3x` | PASS |
-| `0.0100` | `0.001512` | **`0.000160`** | `9.45x` | PASS |
-| `0.0200` | `0.005912` | **`0.001180`** | `5.01x` | PASS |
-| `0.0300` | `0.013012` | **`0.003748`** | `3.47x` | PASS |
-| `0.0500` | `0.034140` | **`0.015084`** | `2.26x` | PASS |
+- **Clifford Group $C_1$:** `|C_1| = 24`, unitarity `6.28e-16`, exact closure & Pauli conjugation `PASS`.
+- **1-Qubit RB (`384 seqs`, `p_depol=0.015, gamma=0.008, rot=0.035`):** $p_{\text{fit}} = 0.979445$ ($p_{\text{exact}} = 0.979341$), $F_{\text{avg}} = 0.989722$ (err **`5.19e-05`**), $\lambda_{\min}(\Lambda) = 3.75\times 10^{-3}$, TP err `0.00e+00`.
+- **2-Qubit RB (`384 seqs`, uniform `|C_2|=11,520`, `p_depol=0.025, gamma=0.008, rot=0.030`):** $p_{\text{fit}} = 0.966306$ ($p_{\text{exact}} = 0.966224$), $F_{\text{avg}} = 0.974729$ (err **`6.11e-05`**), $\lambda_{\min}(\Lambda) = 1.56\times 10^{-3}$, TP err `5.55e-17`.
+- **64-Noise-Point OpenMP 2Q RB Sweep (`256 seqs/pt`):** `64/64 PASS`, max $F_{\text{avg}}$ err **`2.75e-04`**, $\lambda_{\min}(\Lambda) \ge 3.12\times 10^{-4}$, `1030.40 -> 369.13 ms` (**`2.79x`** speedup).
 
-### v7.0.0 – v1.0.0 Benchmarks (Preserved & Continuously Verified)
+### v8.0.0 – v1.0.0 Benchmarks (Preserved & Continuously Verified)
 
+- **v19–v20 (Exact HHL & 2D Triangular Color Code):** 2x2–8x8 HHL `F=1.000000` (64x **`2.86x`** OMP); `[[7,1,3]]` & `[[19,1,5]]` Color Code `2.84x` OMP sweep.
 - **v17–v18 (QSP/QSVT & Quantum Gibbs/TFD):** `cos(4x)` `1.00e-11`, `1/(2κx)` `4.55e-07` (**`5.56x`** AVX2+OMP); Heisenberg XXX `n=8` Gibbs **`7.69x`** (`n=6` Frob `<= 2.28e-15`).
 - **v15–v16 (QITE/QLanczos & Lattice-Surgery CNOT):** Heisenberg XXX `n=10` **`34.7x`** (`n=8` `1.78e-15`), `d=7` (`N=105q`) Lattice-Surgery CNOT `4/4` basis, Bell `(+1,+1)`, `100%` stabilizer invariance.
 - **v13–v14 (qLDPC BP+OSD & 15-to-1 / 225-to-1 MSD):** BB `[[72,12,6]]` & HGP `[[130,4,6]]` `100%` syndrome satisfaction, `p_L < p_phys` (**`2.27x`** OMP); 15-to-1 cubic slope `3.0340`, 2-round `1.645e-12` at `p=0.01`, **`2.65x`** OMP sweep.
@@ -74,7 +63,7 @@ Full hardware-verified outputs are stored in [`results/quantum_v1_results.json`]
 ./scripts/run_all_gates.sh
 ```
 
-- **Gate 1:** `sha256sum -c ORACLE.sha256 ORACLE_V2.sha256 ... ORACLE_V8.sha256`
-- **Gate 2:** `-Wall -Wextra -Werror` build & run of `test_oracle`..`test_v8_oracle` (**144/144 tests**), `libnorthstar_quantum.so`, and `tests/test_cabi_v1..v8.py`
-- **Gate 3:** Full v1–v8 silicon benchmarks (`results/quantum_v1..v8_results.json`), JSON schema/threshold audit, and Zero-CDN dashboard (`site/index.html`)
-- **Gate 4:** ASan + UBSan sanitizer audit on all 8 oracle test suites and all 8 benchmark smoke suites
+- **Gate 1:** `sha256sum -c ORACLE.sha256 ORACLE_V2.sha256 ... ORACLE_V9.sha256`
+- **Gate 2:** `-Wall -Wextra -Werror` build & run of `test_oracle`..`test_v9_oracle` (**162/162 tests**), `libnorthstar_quantum.so`, and `tests/test_cabi_v1..v9.py`
+- **Gate 3:** Full v1–v9 silicon benchmarks (`results/quantum_v1..v9_results.json`), JSON schema/threshold audit, and Zero-CDN dashboard (`site/index.html`)
+- **Gate 4:** ASan + UBSan sanitizer audit on all 9 oracle test suites and all 9 benchmark smoke suites

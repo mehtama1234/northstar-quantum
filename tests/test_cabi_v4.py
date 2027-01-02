@@ -16,7 +16,7 @@ from northstar_quantum import NorthStarQuantum
 def main() -> int:
     ns = NorthStarQuantum()
 
-    assert ns.version in ("4.0.0", "5.0.0", "6.0.0", "7.0.0", "8.0.0"), f"Unexpected version: {ns.version}"
+    assert ns.version in ("4.0.0", "5.0.0", "6.0.0", "7.0.0", "8.0.0", "9.0.0"), f"Unexpected version: {ns.version}"
     assert ns.abi_version >= 4, f"Expected ABI version >= 4, got {ns.abi_version}"
     print(f"[PASS] ABI version={ns.abi_version}, version={ns.version} (v4 backwards-compat)")
 

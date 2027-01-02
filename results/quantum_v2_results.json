@@ -5,21 +5,21 @@
   "omp_threads": 4,
   "all_gates_passed": true,
   "noisy_density_matrix_benchmarks": [
-    {"n_qubits": 6, "dim": 64, "layers": 3, "gates": 62, "kraus_ops": 18, "scalar_ms": 7.979, "avx2_omp_ms": 1.028, "speedup": 7.760, "linf_vs_scalar": 1.948e-16, "trace_error": 3.109e-15, "hermiticity_error": 1.112e-16, "min_eigenvalue": 3.228e-06, "purity": 0.695872, "oracle_passed": true},
-    {"n_qubits": 8, "dim": 256, "layers": 3, "gates": 83, "kraus_ops": 24, "scalar_ms": 170.317, "avx2_omp_ms": 27.823, "speedup": 6.121, "linf_vs_scalar": 2.092e-16, "trace_error": 4.219e-15, "hermiticity_error": 1.390e-16, "min_eigenvalue": 1.008e-08, "purity": 0.638962, "oracle_passed": true},
-    {"n_qubits": 9, "dim": 512, "layers": 3, "gates": 93, "kraus_ops": 27, "scalar_ms": 808.682, "avx2_omp_ms": 79.125, "speedup": 10.220, "linf_vs_scalar": 1.701e-16, "trace_error": 4.885e-15, "hermiticity_error": 1.180e-16, "min_eigenvalue": 3.373e-10, "purity": 0.602555, "oracle_passed": true}
+    {"n_qubits": 6, "dim": 64, "layers": 3, "gates": 62, "kraus_ops": 18, "scalar_ms": 7.961, "avx2_omp_ms": 1.006, "speedup": 7.917, "linf_vs_scalar": 1.948e-16, "trace_error": 3.109e-15, "hermiticity_error": 1.112e-16, "min_eigenvalue": 3.228e-06, "purity": 0.695872, "oracle_passed": true},
+    {"n_qubits": 8, "dim": 256, "layers": 3, "gates": 83, "kraus_ops": 24, "scalar_ms": 183.690, "avx2_omp_ms": 34.031, "speedup": 5.398, "linf_vs_scalar": 2.092e-16, "trace_error": 4.219e-15, "hermiticity_error": 1.390e-16, "min_eigenvalue": 1.008e-08, "purity": 0.638962, "oracle_passed": true},
+    {"n_qubits": 9, "dim": 512, "layers": 3, "gates": 93, "kraus_ops": 27, "scalar_ms": 860.523, "avx2_omp_ms": 87.347, "speedup": 9.852, "linf_vs_scalar": 1.701e-16, "trace_error": 4.885e-15, "hermiticity_error": 1.180e-16, "min_eigenvalue": 3.373e-10, "purity": 0.602555, "oracle_passed": true}
   ],
   "mps_50q_benchmarks": [
-    {"name": "50q_GHZ", "n_qubits": 50, "layers": 1, "chi_max": 16, "max_bond_dim": 2, "elapsed_ms": 0.060, "norm_error": 2.220e-16, "max_isometry_error": 0.000e+00, "zz_0_last": 1.000000000000, "dense_linf_error": 0.000e+00, "dense_checked": false, "oracle_passed": true},
-    {"name": "50q_BrickWall_chi16", "n_qubits": 50, "layers": 6, "chi_max": 16, "max_bond_dim": 8, "elapsed_ms": 9.730, "norm_error": 1.112e-15, "max_isometry_error": 1.027e-15, "zz_0_last": 0.000236458672, "dense_linf_error": 0.000e+00, "dense_checked": false, "oracle_passed": true},
-    {"name": "12q_DenseCrossCheck", "n_qubits": 12, "layers": 3, "chi_max": 64, "max_bond_dim": 4, "elapsed_ms": 0.747, "norm_error": 4.441e-16, "max_isometry_error": 4.448e-16, "zz_0_last": 0.000000000000, "dense_linf_error": 2.928e-16, "dense_checked": true, "oracle_passed": true}
+    {"name": "50q_GHZ", "n_qubits": 50, "layers": 1, "chi_max": 16, "max_bond_dim": 2, "elapsed_ms": 0.062, "norm_error": 2.220e-16, "max_isometry_error": 0.000e+00, "zz_0_last": 1.000000000000, "dense_linf_error": 0.000e+00, "dense_checked": false, "oracle_passed": true},
+    {"name": "50q_BrickWall_chi16", "n_qubits": 50, "layers": 6, "chi_max": 16, "max_bond_dim": 8, "elapsed_ms": 9.354, "norm_error": 1.112e-15, "max_isometry_error": 1.027e-15, "zz_0_last": 0.000236458672, "dense_linf_error": 0.000e+00, "dense_checked": false, "oracle_passed": true},
+    {"name": "12q_DenseCrossCheck", "n_qubits": 12, "layers": 3, "chi_max": 64, "max_bond_dim": 4, "elapsed_ms": 0.833, "norm_error": 4.441e-16, "max_isometry_error": 4.448e-16, "zz_0_last": 0.000000000000, "dense_linf_error": 2.928e-16, "dense_checked": true, "oracle_passed": true}
   ],
   "qaoa_maxcut_benchmarks": [
-    {"graph_name": "Petersen-10", "n_nodes": 10, "n_edges": 15, "p_layers": 1, "expected_cut": 10.386751, "exact_c_opt": 12.0, "approx_ratio": 0.865563, "norm_error": 2.442e-15, "elapsed_ms": 8.546, "oracle_passed": true},
-    {"graph_name": "Petersen-10", "n_nodes": 10, "n_edges": 15, "p_layers": 2, "expected_cut": 11.105320, "exact_c_opt": 12.0, "approx_ratio": 0.925443, "norm_error": 1.021e-14, "elapsed_ms": 48.618, "oracle_passed": true},
-    {"graph_name": "Petersen-10", "n_nodes": 10, "n_edges": 15, "p_layers": 3, "expected_cut": 11.723643, "exact_c_opt": 12.0, "approx_ratio": 0.976970, "norm_error": 6.661e-16, "elapsed_ms": 139.044, "oracle_passed": true},
-    {"graph_name": "3-Regular-12", "n_nodes": 12, "n_edges": 18, "p_layers": 1, "expected_cut": 12.464102, "exact_c_opt": 16.0, "approx_ratio": 0.779006, "norm_error": 5.995e-15, "elapsed_ms": 44.479, "oracle_passed": true},
-    {"graph_name": "3-Regular-12", "n_nodes": 12, "n_edges": 18, "p_layers": 2, "expected_cut": 14.252935, "exact_c_opt": 16.0, "approx_ratio": 0.890808, "norm_error": 1.221e-14, "elapsed_ms": 254.213, "oracle_passed": true},
-    {"graph_name": "3-Regular-12", "n_nodes": 12, "n_edges": 18, "p_layers": 3, "expected_cut": 15.213016, "exact_c_opt": 16.0, "approx_ratio": 0.950813, "norm_error": 4.219e-15, "elapsed_ms": 639.020, "oracle_passed": true}
+    {"graph_name": "Petersen-10", "n_nodes": 10, "n_edges": 15, "p_layers": 1, "expected_cut": 10.386751, "exact_c_opt": 12.0, "approx_ratio": 0.865563, "norm_error": 2.442e-15, "elapsed_ms": 8.560, "oracle_passed": true},
+    {"graph_name": "Petersen-10", "n_nodes": 10, "n_edges": 15, "p_layers": 2, "expected_cut": 11.105320, "exact_c_opt": 12.0, "approx_ratio": 0.925443, "norm_error": 1.021e-14, "elapsed_ms": 46.275, "oracle_passed": true},
+    {"graph_name": "Petersen-10", "n_nodes": 10, "n_edges": 15, "p_layers": 3, "expected_cut": 11.723643, "exact_c_opt": 12.0, "approx_ratio": 0.976970, "norm_error": 6.661e-16, "elapsed_ms": 145.659, "oracle_passed": true},
+    {"graph_name": "3-Regular-12", "n_nodes": 12, "n_edges": 18, "p_layers": 1, "expected_cut": 12.464102, "exact_c_opt": 16.0, "approx_ratio": 0.779006, "norm_error": 5.995e-15, "elapsed_ms": 45.193, "oracle_passed": true},
+    {"graph_name": "3-Regular-12", "n_nodes": 12, "n_edges": 18, "p_layers": 2, "expected_cut": 14.252935, "exact_c_opt": 16.0, "approx_ratio": 0.890808, "norm_error": 1.221e-14, "elapsed_ms": 251.364, "oracle_passed": true},
+    {"graph_name": "3-Regular-12", "n_nodes": 12, "n_edges": 18, "p_layers": 3, "expected_cut": 15.213016, "exact_c_opt": 16.0, "approx_ratio": 0.950813, "norm_error": 4.219e-15, "elapsed_ms": 662.432, "oracle_passed": true}
   ]
 }

@@ -1,0 +1,209 @@
+{
+  "version": "9.0.0",
+  "measured_on_silicon": true,
+  "gpu_measured": false,
+  "omp_threads": 4,
+  "all_oracle_passed": true,
+  "qae_benchmarks": [
+    {
+      "name": "Sin2_Quadrature_16pt",
+      "n_index_qubits": 4,
+      "m_eval_qubits": 10,
+      "M_oracle_calls": 1024,
+      "total_qubits": 15,
+      "exact_amplitude": 0.272527578191,
+      "qae_amplitude": 0.272458206437,
+      "qae_amplitude_err": 6.93717540604e-05,
+      "brassard_bound": 0.003077373964,
+      "exact_price": 0.272527578191,
+      "qae_price": 0.272458206437,
+      "iqae_amplitude": 0.272578510262,
+      "iqae_err": 5.09320710675e-05,
+      "iqae_oracle_calls": 32960,
+      "grover_unitarity_err": 4.8901780702e-15,
+      "eigenvalue_err": 2.77555756156e-16,
+      "elapsed_ms": 5.968746,
+      "oracle_passed": true
+    },
+    {
+      "name": "EuroCall_K100_16pt",
+      "n_index_qubits": 4,
+      "m_eval_qubits": 10,
+      "M_oracle_calls": 1024,
+      "total_qubits": 15,
+      "exact_amplitude": 0.110943677442,
+      "qae_amplitude": 0.111555767163,
+      "qae_amplitude_err": 0.000612089721211,
+      "brassard_bound": 0.003077373964,
+      "exact_price": 10.4082140438,
+      "qae_price": 10.4656374228,
+      "iqae_amplitude": 0.111234760423,
+      "iqae_err": 0.000291082980709,
+      "iqae_oracle_calls": 22208,
+      "grover_unitarity_err": 2.13182392005e-15,
+      "eigenvalue_err": 3.51083346858e-16,
+      "elapsed_ms": 5.310634,
+      "oracle_passed": true
+    },
+    {
+      "name": "EuroCall_K90_16pt",
+      "n_index_qubits": 4,
+      "m_eval_qubits": 10,
+      "M_oracle_calls": 1024,
+      "total_qubits": 15,
+      "exact_amplitude": 0.160791792261,
+      "qae_amplitude": 0.159699501102,
+      "qae_amplitude_err": 0.00109229115879,
+      "brassard_bound": 0.003077373964,
+      "exact_price": 16.614228578,
+      "qae_price": 16.5013647637,
+      "iqae_amplitude": 0.160949286931,
+      "iqae_err": 0.000157494670211,
+      "iqae_oracle_calls": 30464,
+      "grover_unitarity_err": 1.96712941231e-15,
+      "eigenvalue_err": 1.11022302463e-16,
+      "elapsed_ms": 5.811241,
+      "oracle_passed": true
+    }
+  ],
+  "qae_heisenberg_scaling": {
+    "problem_name": "Sin2_Quadrature_8pt",
+    "qae_slope": -1.04347197642,
+    "classical_slope": -0.5,
+    "max_error_reduction": 26.1794713598,
+    "oracle_passed": true,
+    "points": [
+      {
+        "M_calls": 16,
+        "qae_error": 0.0365757119663,
+        "classical_mc_error": 0.111258046323
+      },
+      {
+        "M_calls": 32,
+        "qae_error": 0.049867688361,
+        "classical_mc_error": 0.0786713190166
+      },
+      {
+        "M_calls": 64,
+        "qae_error": 0.00778094026417,
+        "classical_mc_error": 0.0556290231615
+      },
+      {
+        "M_calls": 128,
+        "qae_error": 0.0141398814337,
+        "classical_mc_error": 0.0393356595083
+      },
+      {
+        "M_calls": 256,
+        "qae_error": 0.00311176332153,
+        "classical_mc_error": 0.0278145115808
+      },
+      {
+        "M_calls": 512,
+        "qae_error": 0.00311176332153,
+        "classical_mc_error": 0.0196678297542
+      },
+      {
+        "M_calls": 1024,
+        "qae_error": 0.000375634585661,
+        "classical_mc_error": 0.0139072557904
+      },
+      {
+        "M_calls": 2048,
+        "qae_error": 0.000375634585661,
+        "classical_mc_error": 0.00983391487708
+      }
+    ]
+  },
+  "qae_batch_benchmark": {
+    "n_payoffs": 64,
+    "n_index_qubits": 4,
+    "m_eval_qubits": 10,
+    "passed_count": 64,
+    "max_amplitude_err": 0.00113411616662,
+    "max_unitarity_err": 2.71711959156e-15,
+    "max_eigenvalue_err": 5.55111512313e-16,
+    "scalar_ms": 277.933888,
+    "omp_ms": 118.875819,
+    "speedup": 2.33801870168,
+    "all_passed": true
+  },
+  "clifford_1q_group": {
+    "group_size": 24,
+    "max_unitarity_err": 6.28036983474e-16,
+    "closure_ok": true,
+    "pauli_conjugation_ok": true,
+    "oracle_passed": true
+  },
+  "rb_benchmarks": [
+    {
+      "n_qubits": 1,
+      "p_depol": 0.015,
+      "gamma_amp": 0.008,
+      "over_rot_rad": 0.035,
+      "n_sequences": 384,
+      "fit_A": 0.489213513586,
+      "fit_B": 0.503285680139,
+      "fit_p": 0.979444608694,
+      "exact_p": 0.979340836837,
+      "fit_avg_fidelity": 0.989722304347,
+      "exact_avg_fidelity": 0.989670418419,
+      "avg_fidelity_err": 5.18859281388e-05,
+      "choi_min_eigenvalue": 0.00375,
+      "choi_tp_err": 0,
+      "max_fit_residual": 0.000536787604675,
+      "elapsed_ms": 1.495456,
+      "oracle_passed": true,
+      "curve": [
+        {"m": 1, "p_surv": 0.982619255749},
+        {"m": 4, "p_surv": 0.953783647953},
+        {"m": 8, "p_surv": 0.917201822258},
+        {"m": 16, "p_surv": 0.853694052833},
+        {"m": 32, "p_surv": 0.755505887265},
+        {"m": 48, "p_surv": 0.683897341632},
+        {"m": 64, "p_surv": 0.632573096018}
+      ]
+    },
+    {
+      "n_qubits": 2,
+      "p_depol": 0.025,
+      "gamma_amp": 0.008,
+      "over_rot_rad": 0.03,
+      "n_sequences": 384,
+      "fit_A": 0.728263868929,
+      "fit_B": 0.252852784562,
+      "fit_p": 0.966305637087,
+      "exact_p": 0.96622414915,
+      "fit_avg_fidelity": 0.974729227815,
+      "exact_avg_fidelity": 0.974668111863,
+      "avg_fidelity_err": 6.11159524625e-05,
+      "choi_min_eigenvalue": 0.0015625,
+      "choi_tp_err": 5.55111512313e-17,
+      "max_fit_residual": 0.000486866280474,
+      "elapsed_ms": 26.762715,
+      "oracle_passed": true,
+      "curve": [
+        {"m": 1, "p_surv": 0.9568063097},
+        {"m": 4, "p_surv": 0.887789170072},
+        {"m": 8, "p_surv": 0.806127292859},
+        {"m": 16, "p_surv": 0.673600495676},
+        {"m": 32, "p_surv": 0.496533833514},
+        {"m": 48, "p_surv": 0.393123719296},
+        {"m": 64, "p_surv": 0.334070833163}
+      ]
+    }
+  ],
+  "rb_sweep_benchmark": {
+    "n_points": 64,
+    "n_qubits": 2,
+    "n_sequences": 256,
+    "passed_count": 64,
+    "max_fidelity_err": 0.000275323448617,
+    "min_choi_eigenvalue": 0.0003125,
+    "max_tp_err": 1.11022302463e-16,
+    "scalar_ms": 1032.93795,
+    "omp_ms": 419.4004,
+    "speedup": 2.46289214316,
+    "all_passed": true
+  }
+}

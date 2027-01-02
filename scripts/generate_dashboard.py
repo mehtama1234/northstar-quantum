@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Audit quantum_v1..v8_results.json and generate Zero-CDN site/index.html."""
+"""Audit quantum_v1..v9_results.json and generate Zero-CDN site/index.html."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ RESULTS_V5_PATH = REPO_ROOT / "results" / "quantum_v5_results.json"
 RESULTS_V6_PATH = REPO_ROOT / "results" / "quantum_v6_results.json"
 RESULTS_V7_PATH = REPO_ROOT / "results" / "quantum_v7_results.json"
 RESULTS_V8_PATH = REPO_ROOT / "results" / "quantum_v8_results.json"
+RESULTS_V9_PATH = REPO_ROOT / "results" / "quantum_v9_results.json"
 SITE_PATH = REPO_ROOT / "site" / "index.html"
 
 
@@ -410,6 +411,150 @@ def build_v8_color_code_svg(sweep: dict) -> str:
         + f'<text x="{w - pad_r - 120}" y="{pad_t + 44}" fill="#f43f5e" font-size="10">&#9632; [[19,1,5]] Color (d=5)</text>'
         + f'<text x="{pad_l}" y="{h - 14}" fill="#94a3b8" font-size="10">p = 1e-3</text>'
         + f'<text x="{w - pad_r - 40}" y="{h - 14}" fill="#94a3b8" font-size="10">p = 5e-2</text>'
+        + "</svg>"
+    )
+
+
+def audit_v9_results(data: dict) -> None:
+    assert data.get("version") == "9.0.0"
+    assert data.get("measured_on_silicon") is True
+    assert data.get("gpu_measured") is False
+    assert data.get("all_oracle_passed") is True
+
+    qae = data["qae_benchmarks"]
+    assert len(qae) >= 3
+    for r in qae:
+        assert r["oracle_passed"] is True
+        assert r["grover_unitarity_err"] < 1e-13
+        assert r["eigenvalue_err"] < 1e-13
+        assert r["qae_amplitude_err"] <= r["brassard_bound"] + 1e-15
+        assert r["iqae_err"] <= 2e-3
+
+    sc = data["qae_heisenberg_scaling"]
+    assert sc["oracle_passed"] is True
+    assert -1.25 <= sc["qae_slope"] <= -0.80
+    assert -0.65 <= sc["classical_slope"] <= -0.35
+    assert sc["max_error_reduction"] >= 10.0
+
+    qbat = data["qae_batch_benchmark"]
+    assert qbat["all_passed"] is True
+    assert qbat["passed_count"] == qbat["n_payoffs"] == 64
+    assert qbat["max_unitarity_err"] < 1e-13
+    assert qbat["max_eigenvalue_err"] < 1e-13
+    assert qbat["speedup"] >= 2.0, f"QAE batch speedup {qbat['speedup']} < 2.0"
+
+    c1 = data["clifford_1q_group"]
+    assert c1["oracle_passed"] is True
+    assert c1["group_size"] == 24
+    assert c1["max_unitarity_err"] < 1e-13
+    assert c1["closure_ok"] is True
+    assert c1["pauli_conjugation_ok"] is True
+
+    rbs = data["rb_benchmarks"]
+    assert len(rbs) == 2
+    for r in rbs:
+        assert r["oracle_passed"] is True
+        assert r["avg_fidelity_err"] < 5e-3
+        assert r["choi_min_eigenvalue"] >= -1e-12
+        assert r["choi_tp_err"] < 1e-13
+
+    rbsw = data["rb_sweep_benchmark"]
+    assert rbsw["all_passed"] is True
+    assert rbsw["passed_count"] == rbsw["n_points"] == 64
+    assert rbsw["max_fidelity_err"] < 5e-3
+    assert rbsw["min_choi_eigenvalue"] >= -1e-12
+    assert rbsw["max_tp_err"] < 1e-13
+    assert rbsw["speedup"] >= 2.0, f"RB sweep speedup {rbsw['speedup']} < 2.0"
+
+
+def build_v9_qae_scaling_svg(scaling: dict) -> str:
+    w, h = 560, 260
+    pad_l, pad_r, pad_t, pad_b = 58, 24, 34, 48
+    plot_w = w - pad_l - pad_r
+    plot_h = h - pad_t - pad_b
+
+    pts = scaling["points"]
+    xs_log = [math.log10(pt["M_calls"]) for pt in pts]
+    min_x, max_x = min(xs_log), max(xs_log)
+    all_y = [math.log10(max(pt["qae_error"], 1e-6)) for pt in pts] + [
+        math.log10(max(pt["classical_mc_error"], 1e-6)) for pt in pts
+    ]
+    min_y = math.floor(min(all_y) * 2.0) / 2.0 - 0.2
+    max_y = math.ceil(max(all_y) * 2.0) / 2.0 + 0.2
+
+    def map_x(m: int) -> float:
+        lx = math.log10(max(m, 1))
+        return pad_l + (lx - min_x) / max(max_x - min_x, 1e-9) * plot_w
+
+    def map_y(err: float) -> float:
+        ly = max(min_y, min(max_y, math.log10(max(err, 1e-6))))
+        return pad_t + (max_y - ly) / max(max_y - min_y, 1e-9) * plot_h
+
+    qae_poly = " ".join(f"{map_x(pt['M_calls']):.1f},{map_y(pt['qae_error']):.1f}" for pt in pts)
+    mc_poly = " ".join(
+        f"{map_x(pt['M_calls']):.1f},{map_y(pt['classical_mc_error']):.1f}" for pt in pts
+    )
+    dots = []
+    for pt in pts:
+        x = map_x(pt["M_calls"])
+        dots.append(f'<circle cx="{x:.1f}" cy="{map_y(pt["classical_mc_error"]):.1f}" r="3.5" fill="#94a3b8"/>')
+        dots.append(f'<circle cx="{x:.1f}" cy="{map_y(pt["qae_error"]):.1f}" r="3.5" fill="#34d399"/>')
+
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="100%" height="{h}">'
+        f'<rect width="{w}" height="{h}" rx="10" fill="#020617"/>'
+        f'<line x1="{pad_l}" y1="{pad_t + plot_h}" x2="{w - pad_r}" y2="{pad_t + plot_h}" stroke="#334155"/>'
+        f'<line x1="{pad_l}" y1="{pad_t}" x2="{pad_l}" y2="{pad_t + plot_h}" stroke="#334155"/>'
+        f'<text x="{pad_l}" y="20" fill="#94a3b8" font-size="11">Heisenberg Scaling: QAE slope {scaling["qae_slope"]:.3f} vs MC {scaling["classical_slope"]:.3f} ({scaling["max_error_reduction"]:.1f}x)</text>'
+        f'<polyline fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4,4" points="{mc_poly}"/>'
+        f'<polyline fill="none" stroke="#34d399" stroke-width="2.5" points="{qae_poly}"/>'
+        + "".join(dots)
+        + f'<text x="{w - pad_r - 145}" y="{pad_t + 16}" fill="#94a3b8" font-size="10">--- Classical MC O(1/sqrt(M))</text>'
+        + f'<text x="{w - pad_r - 145}" y="{pad_t + 30}" fill="#34d399" font-size="10">&#9632; Canonical QAE O(1/M)</text>'
+        + f'<text x="{pad_l}" y="{h - 14}" fill="#94a3b8" font-size="10">M = {pts[0]["M_calls"]}</text>'
+        + f'<text x="{w - pad_r - 55}" y="{h - 14}" fill="#94a3b8" font-size="10">M = {pts[-1]["M_calls"]}</text>'
+        + "</svg>"
+    )
+
+
+def build_v9_rb_decay_svg(rb_rows: list[dict], sweep: dict) -> str:
+    w, h = 560, 260
+    pad_l, pad_r, pad_t, pad_b = 58, 24, 34, 48
+    plot_w = w - pad_l - pad_r
+    plot_h = h - pad_t - pad_b
+
+    max_m = max(pt["m"] for r in rb_rows for pt in r["curve"])
+    min_y, max_y = 0.20, 1.02
+
+    def map_x(m: int) -> float:
+        return pad_l + (m / max(max_m, 1)) * plot_w
+
+    def map_y(p: float) -> float:
+        return pad_t + (max_y - max(min_y, min(max_y, p))) / (max_y - min_y) * plot_h
+
+    colors = ("#38bdf8", "#f472b6")
+    polylines = []
+    dots = []
+    for idx, r in enumerate(rb_rows):
+        col = colors[idx % len(colors)]
+        pts_str = " ".join(f"{map_x(pt['m']):.1f},{map_y(pt['p_surv']):.1f}" for pt in r["curve"])
+        polylines.append(f'<polyline fill="none" stroke="{col}" stroke-width="2.5" points="{pts_str}"/>')
+        for pt in r["curve"]:
+            dots.append(f'<circle cx="{map_x(pt["m"]):.1f}" cy="{map_y(pt["p_surv"]):.1f}" r="3.5" fill="{col}"/>')
+
+    r1, r2 = rb_rows[0], rb_rows[1]
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="100%" height="{h}">'
+        f'<rect width="{w}" height="{h}" rx="10" fill="#020617"/>'
+        f'<line x1="{pad_l}" y1="{pad_t + plot_h}" x2="{w - pad_r}" y2="{pad_t + plot_h}" stroke="#334155"/>'
+        f'<line x1="{pad_l}" y1="{pad_t}" x2="{pad_l}" y2="{pad_t + plot_h}" stroke="#334155"/>'
+        f'<text x="{pad_l}" y="20" fill="#94a3b8" font-size="11">Clifford RB Survival P(m) = A p^m + B (Choi CPTP, 64-pt {sweep["speedup"]:.2f}x OMP)</text>'
+        + "".join(polylines)
+        + "".join(dots)
+        + f'<text x="{w - pad_r - 175}" y="{pad_t + 16}" fill="#38bdf8" font-size="10">&#9632; 1Q RB (F_avg={r1["fit_avg_fidelity"]:.4f}, err={r1["avg_fidelity_err"]:.1e})</text>'
+        + f'<text x="{w - pad_r - 175}" y="{pad_t + 30}" fill="#f472b6" font-size="10">&#9632; 2Q RB (F_avg={r2["fit_avg_fidelity"]:.4f}, err={r2["avg_fidelity_err"]:.1e})</text>'
+        + f'<text x="{pad_l}" y="{h - 14}" fill="#94a3b8" font-size="10">m = 1</text>'
+        + f'<text x="{w - pad_r - 45}" y="{h - 14}" fill="#94a3b8" font-size="10">m = {max_m}</text>'
         + "</svg>"
     )
 
@@ -1214,6 +1359,7 @@ def main() -> int:
     v6 = json.loads(RESULTS_V6_PATH.read_text(encoding="utf-8"))
     v7 = json.loads(RESULTS_V7_PATH.read_text(encoding="utf-8"))
     v8 = json.loads(RESULTS_V8_PATH.read_text(encoding="utf-8"))
+    v9 = json.loads(RESULTS_V9_PATH.read_text(encoding="utf-8"))
     audit_v1_results(v1)
     audit_v2_results(v2)
     audit_v3_results(v3)
@@ -1222,7 +1368,10 @@ def main() -> int:
     audit_v6_results(v6)
     audit_v7_results(v7)
     audit_v8_results(v8)
+    audit_v9_results(v9)
 
+    v9_qae_svg = build_v9_qae_scaling_svg(v9["qae_heisenberg_scaling"])
+    v9_rb_svg = build_v9_rb_decay_svg(v9["rb_benchmarks"], v9["rb_sweep_benchmark"])
     v8_hhl_svg = build_v8_hhl_svg(v8["hhl_benchmarks"], v8["hhl_batch_benchmark"])
     v8_cc_svg = build_v8_color_code_svg(v8["color_code_threshold_sweep"])
     v7_qsp_svg = build_v7_qsp_svg(v7["qsp_qsvt_benchmarks"])
@@ -1243,6 +1392,46 @@ def main() -> int:
     qec_svg = build_qec_svg(v1["surface_code_qec"])
 
     # KPI highlights
+    v9_sc = v9["qae_heisenberg_scaling"]
+    v9_qbat = v9["qae_batch_benchmark"]
+    v9_rb1 = v9["rb_benchmarks"][0]
+    v9_rb2 = v9["rb_benchmarks"][1]
+    v9_rbsw = v9["rb_sweep_benchmark"]
+
+    qae_rows_html = "".join(
+        f"<tr><td>{r['name']}</td>"
+        f"<td>{r['exact_amplitude']:.6f}</td>"
+        f"<td class='ok'>{r['qae_amplitude']:.6f}</td>"
+        f"<td class='ok'>{r['qae_amplitude_err']:.2e}</td>"
+        f"<td class='ok'>{r['iqae_err']:.2e}</td>"
+        f"<td class='ok'>{r['grover_unitarity_err']:.2e} / {r['eigenvalue_err']:.2e}</td>"
+        f"<td class='ok'>{'ORACLE PASS' if r['oracle_passed'] else 'FAIL'}</td></tr>"
+        for r in v9["qae_benchmarks"]
+    ) + (
+        f"<tr><td>64x EuroCall Batch OMP</td>"
+        f"<td>64 strikes</td>"
+        f"<td class='ok'>&le;{v9_qbat['max_amplitude_err']:.2e}</td>"
+        f"<td class='ok'>{v9_qbat['max_unitarity_err']:.2e}</td>"
+        f"<td class='ok'>{v9_qbat['max_eigenvalue_err']:.2e}</td>"
+        f"<td>{v9_qbat['scalar_ms']:.1f} &rarr; {v9_qbat['omp_ms']:.1f} ms (<span class='ok'>{v9_qbat['speedup']:.2f}x</span>)</td>"
+        f"<td class='ok'>{v9_qbat['passed_count']}/{v9_qbat['n_payoffs']} PASS</td></tr>"
+    )
+    rb_rows_html = "".join(
+        f"<tr><td>{r['n_qubits']}Q Clifford RB ({r['n_sequences']} seqs)</td>"
+        f"<td>{r['fit_p']:.6f} / {r['exact_p']:.6f}</td>"
+        f"<td class='ok'>{r['fit_avg_fidelity']:.6f}</td>"
+        f"<td class='ok'>{r['avg_fidelity_err']:.2e}</td>"
+        f"<td class='ok'>{r['choi_min_eigenvalue']:.2e} / {r['choi_tp_err']:.2e}</td>"
+        f"<td class='ok'>{'ORACLE PASS' if r['oracle_passed'] else 'FAIL'}</td></tr>"
+        for r in v9["rb_benchmarks"]
+    ) + (
+        f"<tr><td>64-Pt 2Q RB Sweep OMP</td>"
+        f"<td>64 noise pts</td>"
+        f"<td class='ok'>max err {v9_rbsw['max_fidelity_err']:.2e}</td>"
+        f"<td class='ok'>&lambda;_min {v9_rbsw['min_choi_eigenvalue']:.2e}</td>"
+        f"<td>{v9_rbsw['scalar_ms']:.1f} &rarr; {v9_rbsw['omp_ms']:.1f} ms (<span class='ok'>{v9_rbsw['speedup']:.2f}x</span>)</td>"
+        f"<td class='ok'>{v9_rbsw['passed_count']}/{v9_rbsw['n_points']} PASS</td></tr>"
+    )
     v8_hhl_8 = next(r for r in v8["hhl_benchmarks"] if r["matrix_dim"] == 8)
     v8_bat = v8["hhl_batch_benchmark"]
     v8_sw = v8["color_code_threshold_sweep"]
@@ -1512,7 +1701,7 @@ def main() -> int:
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>NorthStar-Quantum v8.0.0 — Hardware-Verified HHL Linear Solver, 2D Color-Code QEC, QSP/QSVT, Quantum Gibbs/TFD &amp; QEC Dashboard</title>
+<title>NorthStar-Quantum v9.0.0 — Hardware-Verified QAE/IQAE, Clifford RB &amp; PTM/Choi, HHL, Color-Code QEC, QSP/QSVT &amp; Gibbs Dashboard</title>
 <style>
   * {{ box-sizing: border-box; }}
   body {{ margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #020617; color: #e2e8f0; line-height: 1.5; }}
@@ -1520,6 +1709,7 @@ def main() -> int:
   h1 {{ margin: 0 0 6px; font-size: 28px; color: #f8fafc; }}
   .sub {{ color: #94a3b8; font-size: 14px; margin-bottom: 24px; }}
   .badge {{ display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #064e3b; color: #6ee7b7; margin: 0 8px 6px 0; }}
+  .badge-v9 {{ background: #14532d; color: #86efac; }}
   .badge-v8 {{ background: #881337; color: #fda4af; }}
   .badge-v7 {{ background: #134e4a; color: #5eead4; }}
   .badge-v6 {{ background: #3b0764; color: #e9d5ff; }}
@@ -1531,6 +1721,7 @@ def main() -> int:
   .kpi {{ background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 16px; }}
   .kpi .lbl {{ color: #94a3b8; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }}
   .kpi .val {{ font-size: 24px; font-weight: 700; color: #38bdf8; margin-top: 4px; }}
+  .kpi .val-v9 {{ color: #34d399; }}
   .kpi .val-v8 {{ color: #fb7185; }}
   .kpi .val-v7 {{ color: #2dd4bf; }}
   .kpi .val-v6 {{ color: #c084fc; }}
@@ -1551,15 +1742,25 @@ def main() -> int:
 </head>
 <body>
 <div class="wrap">
-  <h1>NorthStar-Quantum v8.0.0</h1>
+  <h1>NorthStar-Quantum v9.0.0</h1>
   <div class="sub">
-    <span class="badge">SILICON VERIFIED ({v8['omp_threads']}x x86_64 AVX2/FMA)</span>
-    <span class="badge badge-v8">OCTUPLE FROZEN ORACLES (v1&ndash;v8 SHA-256 &bull; 144/144 TESTS)</span>
-    <span class="badge badge-v7">C ABI v8 (100% v1&ndash;v7 COMPATIBLE)</span>
+    <span class="badge">SILICON VERIFIED ({v9['omp_threads']}x x86_64 AVX2/FMA)</span>
+    <span class="badge badge-v9">NONUPLE FROZEN ORACLES (v1&ndash;v9 SHA-256 &bull; 162/162 TESTS)</span>
+    <span class="badge badge-v8">C ABI v9 (100% v1&ndash;v8 COMPATIBLE)</span>
     <span class="badge">ZERO-CDN SELF-CONTAINED</span>
   </div>
 
   <div class="kpis">
+    <div class="kpi">
+      <div class="lbl">v21 Certified QAE / IQAE</div>
+      <div class="val val-v9">{v9_sc['max_error_reduction']:.1f}x vs MC</div>
+      <div class="det">Slope {v9_sc['qae_slope']:.3f} vs {v9_sc['classical_slope']:.3f} &bull; 64x {v9_qbat['speedup']:.2f}x OMP</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">v22 Clifford RB &amp; PTM/Choi</div>
+      <div class="val val-v9">{v9_rbsw['speedup']:.2f}x OMP</div>
+      <div class="det">|C_1|=24 &bull; 1Q/2Q F_avg err {v9_rb1['avg_fidelity_err']:.1e}/{v9_rb2['avg_fidelity_err']:.1e} &bull; Choi CPTP</div>
+    </div>
     <div class="kpi">
       <div class="lbl">v19 Exact HHL Linear Solver</div>
       <div class="val val-v8">F={v8_hhl_8['fidelity']:.6f}</div>
@@ -1644,6 +1845,34 @@ def main() -> int:
       <div class="lbl">v1-v3 Statevec / CHP / QEC</div>
       <div class="val">{row20['speedup']:.2f}x</div>
       <div class="det">20q SV &bull; 1024q CHP ({stab1024['clifford_ms']:.1f} ms) &bull; H2 {vqe0735['abs_error_ha']:.1e} Ha</div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>v21 Certified QAE Heisenberg Quadratic Scaling (O(1/M) vs O(1/&radic;M))</h2>
+      {v9_qae_svg}
+    </div>
+    <div class="card">
+      <h2>v22 Certified 1Q &amp; 2Q Clifford Randomized Benchmarking &amp; Choi CPTP</h2>
+      {v9_rb_svg}
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>v21 Certified Canonical &amp; Iterative QAE Benchmarks (M=1024 &amp; 64x OMP Batch)</h2>
+      <table>
+        <thead><tr><th>Problem</th><th>a_exact</th><th>a_QAE</th><th>QAE Err</th><th>IQAE Err</th><th>Unit / Eig / OMP</th><th>Oracle</th></tr></thead>
+        <tbody>{qae_rows_html}</tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>v22 Certified Clifford RB &amp; PTM/Choi CPTP Benchmarks (|C_1|=24, |C_2|=11,520)</h2>
+      <table>
+        <thead><tr><th>Benchmark</th><th>p_fit / p_ex</th><th>F_avg</th><th>|&Delta;F_avg|</th><th>Choi &lambda;_min / TP / OMP</th><th>Oracle</th></tr></thead>
+        <tbody>{rb_rows_html}</tbody>
+      </table>
     </div>
   </div>
 
@@ -1920,7 +2149,7 @@ def main() -> int:
     SITE_PATH.parent.mkdir(parents=True, exist_ok=True)
     SITE_PATH.write_text(html, encoding="utf-8")
     print(
-        f"[PASS] Audited {RESULTS_V1_PATH.name}..{RESULTS_V8_PATH.name} "
+        f"[PASS] Audited {RESULTS_V1_PATH.name}..{RESULTS_V9_PATH.name} "
         f"and generated Zero-CDN {SITE_PATH}"
     )
     return 0

@@ -284,8 +284,44 @@ class ColorCodeBenchResult:
     oracle_passed: bool
 
 
+@dataclass(frozen=True)
+class QaeResult:
+    problem_id: int
+    n_index_qubits: int
+    m_eval_qubits: int
+    strike: float
+    iqae_eps: float
+    exact_amplitude: float
+    qae_amplitude: float
+    qae_err: float
+    iqae_amplitude: float
+    iqae_err: float
+    unitarity_err: float
+    eigenvalue_err: float
+    elapsed_ms: float
+    oracle_passed: bool
+
+
+@dataclass(frozen=True)
+class RbPtmResult:
+    n_qubits: int
+    p_depol: float
+    gamma_amp: float
+    over_rot_rad: float
+    n_sequences: int
+    fit_p: float
+    exact_p: float
+    fit_avg_fidelity: float
+    exact_avg_fidelity: float
+    avg_fidelity_err: float
+    choi_min_eig: float
+    choi_tp_err: float
+    elapsed_ms: float
+    oracle_passed: bool
+
+
 class NorthStarQuantum:
-    """Zero-dependency ctypes binding to libnorthstar_quantum.so (ABI v8, v1-v7 compatible)."""
+    """Zero-dependency ctypes binding to libnorthstar_quantum.so (ABI v9, v1-v8 compatible)."""
 
     def __init__(self, lib_path: str | Path | None = None) -> None:
         path = Path(lib_path) if lib_path is not None else _find_library()
@@ -580,6 +616,45 @@ class NorthStarQuantum:
             ctypes.POINTER(ctypes.c_int32),
         ]
         self._lib.ns_quantum_color_code_bench.restype = ctypes.c_int32
+
+        # v9 symbols
+        self._lib.ns_quantum_amplitude_estimation.argtypes = [
+            ctypes.c_int32,
+            ctypes.c_int32,
+            ctypes.c_int32,
+            ctypes.c_double,
+            ctypes.c_double,
+            ctypes.c_uint64,
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_int32),
+        ]
+        self._lib.ns_quantum_amplitude_estimation.restype = ctypes.c_int32
+
+        self._lib.ns_quantum_rb_ptm_bench.argtypes = [
+            ctypes.c_int32,
+            ctypes.c_double,
+            ctypes.c_double,
+            ctypes.c_double,
+            ctypes.c_int32,
+            ctypes.c_uint64,
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_int32),
+        ]
+        self._lib.ns_quantum_rb_ptm_bench.restype = ctypes.c_int32
 
     @property
     def version(self) -> str:
@@ -1330,6 +1405,114 @@ class NorthStarQuantum:
             oracle_passed=bool(passed.value),
         )
 
+    def amplitude_estimation(
+        self,
+        problem_id: int = 0,
+        n_index_qubits: int = 4,
+        m_eval_qubits: int = 10,
+        strike: float = 100.0,
+        iqae_eps: float = 2e-3,
+        seed: int = 0x20270900,
+    ) -> QaeResult:
+        a_ex = ctypes.c_double()
+        a_qae = ctypes.c_double()
+        err_qae = ctypes.c_double()
+        a_iqae = ctypes.c_double()
+        err_iqae = ctypes.c_double()
+        unit = ctypes.c_double()
+        eig = ctypes.c_double()
+        ms = ctypes.c_double()
+        passed = ctypes.c_int32()
+        rc = self._lib.ns_quantum_amplitude_estimation(
+            problem_id,
+            n_index_qubits,
+            m_eval_qubits,
+            strike,
+            iqae_eps,
+            seed,
+            ctypes.byref(a_ex),
+            ctypes.byref(a_qae),
+            ctypes.byref(err_qae),
+            ctypes.byref(a_iqae),
+            ctypes.byref(err_iqae),
+            ctypes.byref(unit),
+            ctypes.byref(eig),
+            ctypes.byref(ms),
+            ctypes.byref(passed),
+        )
+        if rc != 0:
+            raise RuntimeError(f"ns_quantum_amplitude_estimation failed with rc={rc}")
+        return QaeResult(
+            problem_id=problem_id,
+            n_index_qubits=n_index_qubits,
+            m_eval_qubits=m_eval_qubits,
+            strike=strike,
+            iqae_eps=iqae_eps,
+            exact_amplitude=a_ex.value,
+            qae_amplitude=a_qae.value,
+            qae_err=err_qae.value,
+            iqae_amplitude=a_iqae.value,
+            iqae_err=err_iqae.value,
+            unitarity_err=unit.value,
+            eigenvalue_err=eig.value,
+            elapsed_ms=ms.value,
+            oracle_passed=bool(passed.value),
+        )
+
+    def rb_ptm_bench(
+        self,
+        n_qubits: int = 2,
+        p_depol: float = 0.025,
+        gamma_amp: float = 0.008,
+        over_rot_rad: float = 0.03,
+        n_sequences: int = 256,
+        seed: int = 0x20270922,
+    ) -> RbPtmResult:
+        fit_p = ctypes.c_double()
+        ex_p = ctypes.c_double()
+        fit_f = ctypes.c_double()
+        ex_f = ctypes.c_double()
+        ferr = ctypes.c_double()
+        cmin = ctypes.c_double()
+        tp = ctypes.c_double()
+        ms = ctypes.c_double()
+        passed = ctypes.c_int32()
+        rc = self._lib.ns_quantum_rb_ptm_bench(
+            n_qubits,
+            p_depol,
+            gamma_amp,
+            over_rot_rad,
+            n_sequences,
+            seed,
+            ctypes.byref(fit_p),
+            ctypes.byref(ex_p),
+            ctypes.byref(fit_f),
+            ctypes.byref(ex_f),
+            ctypes.byref(ferr),
+            ctypes.byref(cmin),
+            ctypes.byref(tp),
+            ctypes.byref(ms),
+            ctypes.byref(passed),
+        )
+        if rc != 0:
+            raise RuntimeError(f"ns_quantum_rb_ptm_bench failed with rc={rc}")
+        return RbPtmResult(
+            n_qubits=n_qubits,
+            p_depol=p_depol,
+            gamma_amp=gamma_amp,
+            over_rot_rad=over_rot_rad,
+            n_sequences=n_sequences,
+            fit_p=fit_p.value,
+            exact_p=ex_p.value,
+            fit_avg_fidelity=fit_f.value,
+            exact_avg_fidelity=ex_f.value,
+            avg_fidelity_err=ferr.value,
+            choi_min_eig=cmin.value,
+            choi_tp_err=tp.value,
+            elapsed_ms=ms.value,
+            oracle_passed=bool(passed.value),
+        )
+
 
 __all__ = [
     "CliffordTSynthResult",
@@ -1343,11 +1526,13 @@ __all__ = [
     "MpsGhzResult",
     "NoisyBellResult",
     "NorthStarQuantum",
+    "QaeResult",
     "QaoaMaxCutResult",
     "QiteLanczosResult",
     "QldpcBpOsdResult",
     "QmlParamShiftResult",
     "QspQsvtResult",
+    "RbPtmResult",
     "ShorFactorResult",
     "StabilizerResult",
     "SurfaceCodeResult",

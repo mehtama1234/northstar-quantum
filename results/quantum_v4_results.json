@@ -15,37 +15,37 @@
     "final_loss": 0.175830,
     "train_accuracy": 1.000000,
     "test_accuracy": 1.000000,
-    "max_grad_err_vs_analytical": 3.912e-16,
-    "max_grad_err_vs_param_shift": 3.521e-16,
-    "max_grad_err_vs_fd4": 2.917e-12,
-    "elapsed_ms": 182.261,
+    "max_grad_err_vs_analytical": 2.776e-16,
+    "max_grad_err_vs_param_shift": 3.608e-16,
+    "max_grad_err_vs_fd4": 2.293e-12,
+    "elapsed_ms": 163.095,
     "oracle_passed": true
   },
   "qml_batch_speedup_benchmarks": [
-    {"batch_size": 64, "scalar_ms": 36.355, "avx2_omp_ms": 5.575, "speedup": 6.521, "linf_vs_scalar": 7.633e-17, "oracle_passed": true},
-    {"batch_size": 128, "scalar_ms": 60.055, "avx2_omp_ms": 10.052, "speedup": 5.974, "linf_vs_scalar": 7.806e-17, "oracle_passed": true}
+    {"batch_size": 64, "scalar_ms": 29.962, "avx2_omp_ms": 4.411, "speedup": 6.793, "linf_vs_scalar": 4.510e-17, "oracle_passed": true},
+    {"batch_size": 128, "scalar_ms": 58.217, "avx2_omp_ms": 10.034, "speedup": 5.802, "linf_vs_scalar": 3.469e-17, "oracle_passed": true}
   ],
   "clifford_t_benchmarks": [
-    {"label": "pi/7", "target_theta": 0.44879895, "raw_t_count": 63, "opt_t_count": 61, "raw_total_gates": 277, "opt_total_gates": 276, "spectral_err": 9.247e-07, "unitarity_err": 1.646e-17, "elapsed_ms": 2.269, "oracle_passed": true},
-    {"label": "pi/12", "target_theta": 0.26179939, "raw_t_count": 64, "opt_t_count": 64, "raw_total_gates": 284, "opt_total_gates": 284, "spectral_err": 9.705e-07, "unitarity_err": 1.570e-16, "elapsed_ms": 7.459, "oracle_passed": true},
-    {"label": "1.0", "target_theta": 1.00000000, "raw_t_count": 63, "opt_t_count": 61, "raw_total_gates": 291, "opt_total_gates": 280, "spectral_err": 6.962e-07, "unitarity_err": 1.118e-16, "elapsed_ms": 8.903, "oracle_passed": true},
-    {"label": "sqrt(2)", "target_theta": 1.41421356, "raw_t_count": 64, "opt_t_count": 64, "raw_total_gates": 283, "opt_total_gates": 283, "spectral_err": 6.806e-07, "unitarity_err": 3.036e-17, "elapsed_ms": 6.001, "oracle_passed": true},
-    {"label": "0.123456", "target_theta": 0.12345600, "raw_t_count": 60, "opt_t_count": 60, "raw_total_gates": 276, "opt_total_gates": 276, "spectral_err": 8.521e-07, "unitarity_err": 2.797e-17, "elapsed_ms": 1.336, "oracle_passed": true}
+    {"label": "pi/7", "target_theta": 0.44879895, "raw_t_count": 63, "opt_t_count": 61, "raw_total_gates": 277, "opt_total_gates": 276, "spectral_err": 9.247e-07, "unitarity_err": 1.646e-17, "elapsed_ms": 2.321, "oracle_passed": true},
+    {"label": "pi/12", "target_theta": 0.26179939, "raw_t_count": 64, "opt_t_count": 64, "raw_total_gates": 284, "opt_total_gates": 284, "spectral_err": 9.705e-07, "unitarity_err": 1.570e-16, "elapsed_ms": 8.036, "oracle_passed": true},
+    {"label": "1.0", "target_theta": 1.00000000, "raw_t_count": 63, "opt_t_count": 61, "raw_total_gates": 291, "opt_total_gates": 280, "spectral_err": 6.962e-07, "unitarity_err": 1.118e-16, "elapsed_ms": 9.176, "oracle_passed": true},
+    {"label": "sqrt(2)", "target_theta": 1.41421356, "raw_t_count": 64, "opt_t_count": 64, "raw_total_gates": 283, "opt_total_gates": 283, "spectral_err": 6.806e-07, "unitarity_err": 3.036e-17, "elapsed_ms": 6.047, "oracle_passed": true},
+    {"label": "0.123456", "target_theta": 0.12345600, "raw_t_count": 60, "opt_t_count": 60, "raw_total_gates": 276, "opt_total_gates": 276, "spectral_err": 8.521e-07, "unitarity_err": 2.797e-17, "elapsed_ms": 1.522, "oracle_passed": true}
   ],
   "clifford_t_batch_throughput": {
     "n_angles": 24,
-    "scalar_ms": 122.219,
-    "omp_ms": 41.180,
-    "speedup": 2.968,
+    "scalar_ms": 115.991,
+    "omp_ms": 53.486,
+    "speedup": 2.169,
     "avg_t_count": 61.50,
-    "angles_per_sec_omp": 582.8,
+    "angles_per_sec_omp": 448.7,
     "all_passed": true
   },
   "lindblad_rk4_benchmarks": [
-    {"name": "1q_T1_T2_Relaxation", "n_qubits": 1, "dim": 2, "total_time": 2.000, "steps": 400, "scalar_ms": 0.095, "avx2_omp_ms": 0.095, "speedup": 1.000, "linf_vs_scalar": 0.000e+00, "linf_vs_exact": 7.262e-12, "trace_err": 2.221e-16, "hermiticity_err": 4.091e-18, "min_eigenvalue": 2.146e-01, "purity": 0.662907, "target_fidelity": 0.306177, "oracle_passed": true},
-    {"name": "2q_Bell_Decoherence", "n_qubits": 2, "dim": 4, "total_time": 1.000, "steps": 200, "scalar_ms": 0.487, "avx2_omp_ms": 0.236, "speedup": 2.064, "linf_vs_scalar": 1.735e-18, "linf_vs_exact": -1.000e+00, "trace_err": 0.000e+00, "hermiticity_err": 0.000e+00, "min_eigenvalue": 5.994e-02, "purity": 0.570620, "target_fidelity": 0.431632, "oracle_passed": true},
-    {"name": "3q_GHZ_Dephasing", "n_qubits": 3, "dim": 8, "total_time": 1.200, "steps": 240, "scalar_ms": 1.927, "avx2_omp_ms": 0.668, "speedup": 2.887, "linf_vs_scalar": 0.000e+00, "linf_vs_exact": -1.000e+00, "trace_err": 2.220e-16, "hermiticity_err": 0.000e+00, "min_eigenvalue": 0.000e+00, "purity": 0.582649, "target_fidelity": 0.703285, "oracle_passed": true},
-    {"name": "4q_Damped_Rabi", "n_qubits": 4, "dim": 16, "total_time": 0.800, "steps": 200, "scalar_ms": 14.146, "avx2_omp_ms": 16.291, "speedup": 0.868, "linf_vs_scalar": 1.110e-16, "linf_vs_exact": -1.000e+00, "trace_err": 6.661e-16, "hermiticity_err": 3.622e-17, "min_eigenvalue": 9.192e-07, "purity": 0.683638, "target_fidelity": 0.528608, "oracle_passed": true},
-    {"name": "5q_Open_SpinChain", "n_qubits": 5, "dim": 32, "total_time": 0.500, "steps": 120, "scalar_ms": 63.968, "avx2_omp_ms": 31.052, "speedup": 2.060, "linf_vs_scalar": 3.103e-17, "linf_vs_exact": -1.000e+00, "trace_err": 4.441e-16, "hermiticity_err": 4.525e-17, "min_eigenvalue": 3.418e-10, "purity": 0.745076, "target_fidelity": 0.712626, "oracle_passed": true}
+    {"name": "1q_T1_T2_Relaxation", "n_qubits": 1, "dim": 2, "total_time": 2.000, "steps": 400, "scalar_ms": 0.121, "avx2_omp_ms": 0.121, "speedup": 1.000, "linf_vs_scalar": 0.000e+00, "linf_vs_exact": 7.262e-12, "trace_err": 2.221e-16, "hermiticity_err": 4.091e-18, "min_eigenvalue": 2.146e-01, "purity": 0.662907, "target_fidelity": 0.306177, "oracle_passed": true},
+    {"name": "2q_Bell_Decoherence", "n_qubits": 2, "dim": 4, "total_time": 1.000, "steps": 200, "scalar_ms": 0.281, "avx2_omp_ms": 0.239, "speedup": 1.177, "linf_vs_scalar": 1.735e-18, "linf_vs_exact": -1.000e+00, "trace_err": 0.000e+00, "hermiticity_err": 0.000e+00, "min_eigenvalue": 5.994e-02, "purity": 0.570620, "target_fidelity": 0.431632, "oracle_passed": true},
+    {"name": "3q_GHZ_Dephasing", "n_qubits": 3, "dim": 8, "total_time": 1.200, "steps": 240, "scalar_ms": 2.070, "avx2_omp_ms": 0.683, "speedup": 3.032, "linf_vs_scalar": 0.000e+00, "linf_vs_exact": -1.000e+00, "trace_err": 2.220e-16, "hermiticity_err": 0.000e+00, "min_eigenvalue": 0.000e+00, "purity": 0.582649, "target_fidelity": 0.703285, "oracle_passed": true},
+    {"name": "4q_Damped_Rabi", "n_qubits": 4, "dim": 16, "total_time": 0.800, "steps": 200, "scalar_ms": 14.204, "avx2_omp_ms": 13.235, "speedup": 1.073, "linf_vs_scalar": 1.110e-16, "linf_vs_exact": -1.000e+00, "trace_err": 6.661e-16, "hermiticity_err": 3.622e-17, "min_eigenvalue": 9.192e-07, "purity": 0.683638, "target_fidelity": 0.528608, "oracle_passed": true},
+    {"name": "5q_Open_SpinChain", "n_qubits": 5, "dim": 32, "total_time": 0.500, "steps": 120, "scalar_ms": 65.415, "avx2_omp_ms": 31.382, "speedup": 2.084, "linf_vs_scalar": 3.103e-17, "linf_vs_exact": -1.000e+00, "trace_err": 4.441e-16, "hermiticity_err": 4.525e-17, "min_eigenvalue": 3.418e-10, "purity": 0.745076, "target_fidelity": 0.712626, "oracle_passed": true}
   ]
 }
