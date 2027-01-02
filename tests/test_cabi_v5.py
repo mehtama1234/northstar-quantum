@@ -16,9 +16,9 @@ from northstar_quantum import NorthStarQuantum
 def main() -> int:
     ns = NorthStarQuantum()
 
-    assert ns.version == "5.0.0", f"Expected version 5.0.0, got {ns.version}"
-    assert ns.abi_version == 5, f"Expected ABI version 5, got {ns.abi_version}"
-    print(f"[PASS] ABI version={ns.abi_version}, version={ns.version}")
+    assert ns.version in ("5.0.0", "6.0.0"), f"Unexpected version: {ns.version}"
+    assert ns.abi_version >= 5, f"Expected ABI version >= 5, got {ns.abi_version}"
+    print(f"[PASS] ABI version={ns.abi_version}, version={ns.version} (v5 backwards-compat)")
 
     # 1. v13 Quantum LDPC BP+OSD (BB [[72,12,6]] & HGP [[130,4,6]])
     for code_id, expected_n, expected_k, expected_d, label in (

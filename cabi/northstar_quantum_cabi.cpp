@@ -5,6 +5,7 @@
 #include "oracle/quantum_v3_oracle.hpp"
 #include "oracle/quantum_v4_oracle.hpp"
 #include "oracle/quantum_v5_oracle.hpp"
+#include "oracle/quantum_v6_oracle.hpp"
 #include "solvers/v1_avx2_omp_statevec.hpp"
 #include "solvers/v2_stabilizer_chp.hpp"
 #include "solvers/v3_vqe_and_qec.hpp"
@@ -19,6 +20,8 @@
 #include "solvers/v12_lindblad_rk4.hpp"
 #include "solvers/v13_qldpc_bposd.hpp"
 #include "solvers/v14_magic_state_distill.hpp"
+#include "solvers/v15_qite_lanczos.hpp"
+#include "solvers/v16_lattice_surgery_cnot.hpp"
 
 #include <chrono>
 #include <cmath>
@@ -31,11 +34,11 @@
 extern "C" {
 
 const char* ns_quantum_version(void) {
-    return "5.0.0";
+    return "6.0.0";
 }
 
 int32_t ns_quantum_abi_version(void) {
-    return 5;
+    return 6;
 }
 
 int32_t ns_quantum_ghz_statevec(
@@ -498,6 +501,76 @@ int32_t ns_quantum_magic_state_distill(
         if (out_overhead_r1) *out_overhead_r1 = res.overhead_r1;
         if (out_overhead_r2) *out_overhead_r2 = res.overhead_r2;
         if (out_err_vs_oracle) *out_err_vs_oracle = res.p_out_err_vs_oracle;
+        if (out_ms) *out_ms = res.elapsed_ms;
+        if (out_oracle_passed) *out_oracle_passed = res.oracle_passed ? 1 : 0;
+        return res.oracle_passed ? 0 : -3;
+    } catch (const std::exception&) {
+        return -2;
+    }
+}
+
+// ----------------------------------------------------------------------------
+// v6.0.0 C ABI Exports
+// ----------------------------------------------------------------------------
+
+int32_t ns_quantum_qite_lanczos(
+    int32_t model_id,
+    int32_t n_qubits,
+    double J,
+    double h,
+    double dtau,
+    int32_t n_steps,
+    double* out_final_energy,
+    double* out_exact_energy,
+    double* out_energy_err,
+    double* out_residual,
+    double* out_ms,
+    int32_t* out_oracle_passed) {
+    if ((model_id != 0 && model_id != 1) || n_qubits < 2 || n_qubits > 14 ||
+        !std::isfinite(J) || !std::isfinite(h) || !std::isfinite(dtau) ||
+        dtau <= 0.0 || n_steps < 2 || n_steps > 500) {
+        return -1;
+    }
+    try {
+        const auto model = (model_id == 0)
+            ? ns_quantum::oracle_v6::SpinModel::HeisenbergXXX
+            : ns_quantum::oracle_v6::SpinModel::TFIM;
+        const ns_quantum::oracle_v6::SpinChainSpec spec{model, n_qubits, J, h, false};
+        const int stride = std::max(1, n_steps / 15);
+        const auto res = ns_quantum::v15::run_qite_lanczos(spec, dtau, n_steps, stride, true);
+        if (out_final_energy) *out_final_energy = res.final_energy;
+        if (out_exact_energy) *out_exact_energy = res.exact_energy;
+        if (out_energy_err) *out_energy_err = res.energy_error;
+        if (out_residual) *out_residual = res.eigenstate_residual;
+        if (out_ms) *out_ms = res.elapsed_ms;
+        if (out_oracle_passed) *out_oracle_passed = res.oracle_passed ? 1 : 0;
+        return res.oracle_passed ? 0 : -3;
+    } catch (const std::exception&) {
+        return -2;
+    }
+}
+
+int32_t ns_quantum_lattice_surgery_cnot(
+    int32_t distance,
+    int32_t shots,
+    uint64_t seed,
+    int32_t* out_n_qubits,
+    int32_t* out_basis_passed,
+    int32_t* out_bell_z1z2,
+    int32_t* out_bell_x1x2,
+    double* out_stab_invariance_rate,
+    double* out_ms,
+    int32_t* out_oracle_passed) {
+    if (distance < 3 || (distance % 2) == 0 || distance > 11 || shots < 1 || shots > 10000) {
+        return -1;
+    }
+    try {
+        const auto res = ns_quantum::v16::run_lattice_surgery_suite(distance, shots, seed, true);
+        if (out_n_qubits) *out_n_qubits = res.n_qubits;
+        if (out_basis_passed) *out_basis_passed = res.basis_passed_count;
+        if (out_bell_z1z2) *out_bell_z1z2 = res.bell_z1z2;
+        if (out_bell_x1x2) *out_bell_x1x2 = res.bell_x1x2;
+        if (out_stab_invariance_rate) *out_stab_invariance_rate = res.stabilizer_invariance_rate;
         if (out_ms) *out_ms = res.elapsed_ms;
         if (out_oracle_passed) *out_oracle_passed = res.oracle_passed ? 1 : 0;
         return res.oracle_passed ? 0 : -3;

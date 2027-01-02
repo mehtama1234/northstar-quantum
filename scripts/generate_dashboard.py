@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Audit quantum_v1/v2/v3/v4/v5_results.json and generate Zero-CDN site/index.html."""
+"""Audit quantum_v1..v6_results.json and generate Zero-CDN site/index.html."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ RESULTS_V2_PATH = REPO_ROOT / "results" / "quantum_v2_results.json"
 RESULTS_V3_PATH = REPO_ROOT / "results" / "quantum_v3_results.json"
 RESULTS_V4_PATH = REPO_ROOT / "results" / "quantum_v4_results.json"
 RESULTS_V5_PATH = REPO_ROOT / "results" / "quantum_v5_results.json"
+RESULTS_V6_PATH = REPO_ROOT / "results" / "quantum_v6_results.json"
 SITE_PATH = REPO_ROOT / "site" / "index.html"
 
 
@@ -209,6 +210,138 @@ def audit_v5_results(data: dict) -> None:
     assert sw["max_p_out_err"] < 1e-12
     assert sw["max_p_acc_err"] < 1e-12
     assert sw["max_p_out_r2_err"] < 1e-12
+
+
+def audit_v6_results(data: dict) -> None:
+    assert data.get("version") == "6.0.0"
+    assert data.get("measured_on_silicon") is True
+    assert data.get("gpu_measured") is False
+    assert data.get("all_gates_passed") is True
+
+    qite = data["qite_lanczos_benchmarks"]
+    assert len(qite) >= 6
+    for r in qite:
+        assert r["oracle_passed"] is True
+        assert r["monotonic_descent"] is True
+        assert r["norm_error"] < 1e-10
+        assert r["diff_scalar_avx2"] < 1e-11
+        if r["oracle_verified"]:
+            assert r["energy_error"] < 1e-10
+            assert r["eigenstate_residual"] < 1e-5
+    # Conservative speedup floor against cloud-VM jitter on n=10
+    h10 = next(r for r in qite if r["model_name"] == "Heisenberg_XXX" and r["n_qubits"] == 10)
+    assert h10["speedup"] >= 2.0, f"Heisenberg n=10 speedup {h10['speedup']} < 2.0"
+
+    ls = data["lattice_surgery_benchmarks"]
+    assert len(ls) >= 3
+    expected_n = {3: 21, 5: 55, 7: 105}
+    for r in ls:
+        assert r["oracle_passed"] is True
+        assert r["n_qubits"] == expected_n[r["distance"]]
+        assert r["basis_passed_count"] == 4
+        assert r["bell_z1z2"] == 1 and r["bell_x1x2"] == 1
+        assert r["stabilizer_invariance_rate"] == 1.0
+
+
+def build_v6_qite_svg(rows: list[dict]) -> str:
+    w, h = 560, 260
+    pad_l, pad_r, pad_t, pad_b = 54, 24, 34, 48
+    plot_w = w - pad_l - pad_r
+    plot_h = h - pad_t - pad_b
+
+    ns = sorted({r["n_qubits"] for r in rows})
+    max_y = max(r["speedup"] for r in rows) * 1.18
+    models = [("Heisenberg_XXX", "#34d399"), ("TFIM_1D", "#60a5fa")]
+
+    bars = []
+    step = plot_w / len(ns)
+    gw = min(28.0, step * 0.32)
+    for idx, n in enumerate(ns):
+        cx = pad_l + step * (idx + 0.5)
+        for mi, (mname, color) in enumerate(models):
+            match = next((r for r in rows if r["model_name"] == mname and r["n_qubits"] == n), None)
+            if not match:
+                continue
+            bh = max(4.0, (match["speedup"] / max_y) * plot_h)
+            by = pad_t + plot_h - bh
+            bx = cx + (-1.0 + mi) * gw + (mi * 4.0 - 2.0)
+            bars.append(
+                f'<rect x="{bx:.1f}" y="{by:.1f}" width="{gw:.1f}" height="{bh:.1f}" '
+                f'rx="3" fill="{color}" opacity="0.92"/>'
+                f'<text x="{bx + gw / 2:.1f}" y="{by - 4:.1f}" fill="{color}" font-size="9.5" '
+                f'font-weight="600" text-anchor="middle">{match["speedup"]:.1f}x</text>'
+            )
+        bars.append(
+            f'<text x="{cx:.1f}" y="{pad_t + plot_h + 18}" fill="#cbd5e1" font-size="11" '
+            f'text-anchor="middle">n={n}</text>'
+        )
+
+    legend = (
+        f'<rect x="{pad_l + 8}" y="{pad_t + 4}" width="10" height="10" rx="2" fill="#34d399"/>'
+        f'<text x="{pad_l + 22}" y="{pad_t + 13}" fill="#34d399" font-size="10">Heisenberg XXX</text>'
+        f'<rect x="{pad_l + 124}" y="{pad_t + 4}" width="10" height="10" rx="2" fill="#60a5fa"/>'
+        f'<text x="{pad_l + 138}" y="{pad_t + 13}" fill="#60a5fa" font-size="10">1D TFIM</text>'
+    )
+    return (
+        f'<svg viewBox="0 0 {w} {h}" xmlns="http://www.w3.org/2000/svg" '
+        f'style="width:100%;height:auto;background:#0f172a;border-radius:10px">'
+        f'<text x="{w / 2:.1f}" y="20" fill="#f8fafc" font-size="12.5" font-weight="600" '
+        f'text-anchor="middle">v15 QITE + QLanczos AVX2+OMP Speedup vs Scalar</text>'
+        f'<line x1="{pad_l}" y1="{pad_t + plot_h}" x2="{w - pad_r}" y2="{pad_t + plot_h}" stroke="#334155"/>'
+        f'<line x1="{pad_l}" y1="{pad_t}" x2="{pad_l}" y2="{pad_t + plot_h}" stroke="#334155"/>'
+        f'{legend}{"".join(bars)}'
+        f'</svg>'
+    )
+
+
+def build_v6_lattice_svg(rows: list[dict]) -> str:
+    w, h = 560, 260
+    pad_l, pad_r, pad_t, pad_b = 58, 24, 34, 48
+    plot_w = w - pad_l - pad_r
+    plot_h = h - pad_t - pad_b
+
+    max_y = max(max(r["scalar_ms"], r["omp_ms"]) for r in rows) * 1.18
+    bars = []
+    step = plot_w / len(rows)
+    gw = min(38.0, step * 0.28)
+    for idx, r in enumerate(rows):
+        cx = pad_l + step * (idx + 0.5)
+        for ci, (key, color) in enumerate((("scalar_ms", "#64748b"), ("omp_ms", "#c084fc"))):
+            val = r[key]
+            bh = max(4.0, (val / max_y) * plot_h)
+            by = pad_t + plot_h - bh
+            bx = cx + (-1.0 + ci) * gw + (ci * 6.0 - 3.0)
+            bars.append(
+                f'<rect x="{bx:.1f}" y="{by:.1f}" width="{gw:.1f}" height="{bh:.1f}" '
+                f'rx="3" fill="{color}" opacity="0.92"/>'
+                f'<text x="{bx + gw / 2:.1f}" y="{by - 4:.1f}" fill="{color}" font-size="9.5" '
+                f'font-weight="600" text-anchor="middle">{val:.1f}ms</text>'
+            )
+        bars.append(
+            f'<text x="{cx:.1f}" y="{pad_t + plot_h + 18}" fill="#cbd5e1" font-size="11" '
+            f'text-anchor="middle">d={r["distance"]} (N={r["n_qubits"]}q)</text>'
+        )
+        bars.append(
+            f'<text x="{cx:.1f}" y="{pad_t + plot_h + 33}" fill="#4ade80" font-size="10" '
+            f'font-weight="600" text-anchor="middle">{r["speedup"]:.2f}x OMP &bull; 100% Inv</text>'
+        )
+
+    legend = (
+        f'<rect x="{pad_l + 8}" y="{pad_t + 4}" width="10" height="10" rx="2" fill="#64748b"/>'
+        f'<text x="{pad_l + 22}" y="{pad_t + 13}" fill="#94a3b8" font-size="10">Scalar ms</text>'
+        f'<rect x="{pad_l + 94}" y="{pad_t + 4}" width="10" height="10" rx="2" fill="#c084fc"/>'
+        f'<text x="{pad_l + 108}" y="{pad_t + 13}" fill="#c084fc" font-size="10">OpenMP ms</text>'
+    )
+    return (
+        f'<svg viewBox="0 0 {w} {h}" xmlns="http://www.w3.org/2000/svg" '
+        f'style="width:100%;height:auto;background:#0f172a;border-radius:10px">'
+        f'<text x="{w / 2:.1f}" y="20" fill="#f8fafc" font-size="12.5" font-weight="600" '
+        f'text-anchor="middle">v16 Surface-Code Lattice Surgery CNOT (d=3,5,7 CHP)</text>'
+        f'<line x1="{pad_l}" y1="{pad_t + plot_h}" x2="{w - pad_r}" y2="{pad_t + plot_h}" stroke="#334155"/>'
+        f'<line x1="{pad_l}" y1="{pad_t}" x2="{pad_l}" y2="{pad_t + plot_h}" stroke="#334155"/>'
+        f'{legend}{"".join(bars)}'
+        f'</svg>'
+    )
 
 
 def build_v5_qldpc_svg(rows: list[dict]) -> str:
@@ -792,12 +925,16 @@ def main() -> int:
     v3 = json.loads(RESULTS_V3_PATH.read_text(encoding="utf-8"))
     v4 = json.loads(RESULTS_V4_PATH.read_text(encoding="utf-8"))
     v5 = json.loads(RESULTS_V5_PATH.read_text(encoding="utf-8"))
+    v6 = json.loads(RESULTS_V6_PATH.read_text(encoding="utf-8"))
     audit_v1_results(v1)
     audit_v2_results(v2)
     audit_v3_results(v3)
     audit_v4_results(v4)
     audit_v5_results(v5)
+    audit_v6_results(v6)
 
+    v6_qite_svg = build_v6_qite_svg(v6["qite_lanczos_benchmarks"])
+    v6_ls_svg = build_v6_lattice_svg(v6["lattice_surgery_benchmarks"])
     v5_qldpc_svg = build_v5_qldpc_svg(v5["qldpc_benchmarks"])
     v5_distill_svg = build_v5_distill_svg(
         v5["magic_state_distillation_benchmarks"], v5["magic_state_cubic_scaling"]
@@ -812,6 +949,40 @@ def main() -> int:
     qec_svg = build_qec_svg(v1["surface_code_qec"])
 
     # KPI highlights
+    v6_h8 = next(
+        r for r in v6["qite_lanczos_benchmarks"]
+        if r["model_name"] == "Heisenberg_XXX" and r["n_qubits"] == 8
+    )
+    v6_h10 = next(
+        r for r in v6["qite_lanczos_benchmarks"]
+        if r["model_name"] == "Heisenberg_XXX" and r["n_qubits"] == 10
+    )
+    v6_t10 = next(
+        r for r in v6["qite_lanczos_benchmarks"]
+        if r["model_name"] == "TFIM_1D" and r["n_qubits"] == 10
+    )
+    v6_ls7 = next(r for r in v6["lattice_surgery_benchmarks"] if r["distance"] == 7)
+
+    qite_rows_html = "".join(
+        f"<tr><td>{r['model_name']} (n={r['n_qubits']})</td>"
+        f"<td>{r['final_energy']:.8f}</td>"
+        f"<td class='ok'>{r['energy_error']:.2e}</td>"
+        f"<td>{r['eigenstate_residual']:.2e}</td>"
+        f"<td class='ok'>{'YES' if r['monotonic_descent'] else 'NO'}</td>"
+        f"<td>{r['scalar_ms']:.2f} &rarr; {r['avx2_omp_ms']:.2f} ms (<span class='ok'>{r['speedup']:.2f}x</span>)</td>"
+        f"<td class='ok'>{'ORACLE PASS' if r['oracle_passed'] else 'FAIL'}</td></tr>"
+        for r in v6["qite_lanczos_benchmarks"]
+    )
+    ls_rows_html = "".join(
+        f"<tr><td>d={r['distance']} (N={r['n_qubits']}q)</td>"
+        f"<td>{r['shots']}</td>"
+        f"<td class='ok'>{r['basis_passed_count']}/4</td>"
+        f"<td class='ok'>({r['bell_z1z2']:+d}, {r['bell_x1x2']:+d})</td>"
+        f"<td class='ok'>{100*r['stabilizer_invariance_rate']:.1f}%</td>"
+        f"<td>{r['scalar_ms']:.2f} &rarr; {r['omp_ms']:.2f} ms (<span class='ok'>{r['speedup']:.2f}x</span>)</td>"
+        f"<td class='ok'>{'ORACLE PASS' if r['oracle_passed'] else 'FAIL'}</td></tr>"
+        for r in v6["lattice_surgery_benchmarks"]
+    )
     v5_bb_01 = next(
         r for r in v5["qldpc_benchmarks"]
         if r["code_name"] == "BB_72_12_6" and abs(r["p_phys"] - 0.01) < 1e-6
@@ -977,7 +1148,7 @@ def main() -> int:
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>NorthStar-Quantum v5.0.0 — Hardware-Verified qLDPC BP+OSD, 15-to-1 Magic-State Distillation, QML, Clifford+T, Lindblad &amp; QEC Dashboard</title>
+<title>NorthStar-Quantum v6.0.0 — Hardware-Verified QITE/Lanczos, Lattice-Surgery CNOT, qLDPC, Magic-State Distillation &amp; QEC Dashboard</title>
 <style>
   * {{ box-sizing: border-box; }}
   body {{ margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #020617; color: #e2e8f0; line-height: 1.5; }}
@@ -985,6 +1156,7 @@ def main() -> int:
   h1 {{ margin: 0 0 6px; font-size: 28px; color: #f8fafc; }}
   .sub {{ color: #94a3b8; font-size: 14px; margin-bottom: 24px; }}
   .badge {{ display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #064e3b; color: #6ee7b7; margin: 0 8px 6px 0; }}
+  .badge-v6 {{ background: #3b0764; color: #e9d5ff; }}
   .badge-v5 {{ background: #164e63; color: #a5f3fc; }}
   .badge-v4 {{ background: #78350f; color: #fde68a; }}
   .badge-v3 {{ background: #701a75; color: #f5d0fe; }}
@@ -993,6 +1165,7 @@ def main() -> int:
   .kpi {{ background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 16px; }}
   .kpi .lbl {{ color: #94a3b8; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }}
   .kpi .val {{ font-size: 24px; font-weight: 700; color: #38bdf8; margin-top: 4px; }}
+  .kpi .val-v6 {{ color: #c084fc; }}
   .kpi .val-v5 {{ color: #22d3ee; }}
   .kpi .val-v4 {{ color: #fbbf24; }}
   .kpi .val-v3 {{ color: #f472b6; }}
@@ -1010,15 +1183,25 @@ def main() -> int:
 </head>
 <body>
 <div class="wrap">
-  <h1>NorthStar-Quantum v5.0.0</h1>
+  <h1>NorthStar-Quantum v6.0.0</h1>
   <div class="sub">
-    <span class="badge">SILICON VERIFIED ({v5['omp_threads']}x x86_64 AVX2/FMA)</span>
-    <span class="badge badge-v5">QUINTUPLE FROZEN ORACLES (v1&ndash;v5 SHA-256 &bull; 90/90 TESTS)</span>
-    <span class="badge badge-v4">C ABI v5 (100% v1&ndash;v4 COMPATIBLE)</span>
+    <span class="badge">SILICON VERIFIED ({v6['omp_threads']}x x86_64 AVX2/FMA)</span>
+    <span class="badge badge-v6">SEXTUPLE FROZEN ORACLES (v1&ndash;v6 SHA-256 &bull; 108/108 TESTS)</span>
+    <span class="badge badge-v5">C ABI v6 (100% v1&ndash;v5 COMPATIBLE)</span>
     <span class="badge">ZERO-CDN SELF-CONTAINED</span>
   </div>
 
   <div class="kpis">
+    <div class="kpi">
+      <div class="lbl">v15 QITE &amp; QLanczos (n=10)</div>
+      <div class="val val-v6">{v6_h10['speedup']:.1f}x</div>
+      <div class="det">XXX n=8 err={v6_h8['energy_error']:.1e} &bull; TFIM n=10 {v6_t10['speedup']:.1f}x AVX2</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">v16 Lattice-Surgery CNOT (d=7)</div>
+      <div class="val val-v6">N={v6_ls7['n_qubits']}q</div>
+      <div class="det">4/4 Basis &bull; Bell (+1,+1) &bull; 100% Stab Inv &bull; {v6_ls7['speedup']:.2f}x OMP</div>
+    </div>
     <div class="kpi">
       <div class="lbl">v13 qLDPC BP+OSD (BB &amp; HGP)</div>
       <div class="val val-v5">p_L={v5_hgp_01['logical_error_rate']:.4f}</div>
@@ -1073,6 +1256,34 @@ def main() -> int:
       <div class="lbl">v1-v3 Statevec / CHP / QEC</div>
       <div class="val">{row20['speedup']:.2f}x</div>
       <div class="det">20q SV &bull; 1024q CHP ({stab1024['clifford_ms']:.1f} ms) &bull; H2 {vqe0735['abs_error_ha']:.1e} Ha</div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>v15 QITE &amp; Quantum Lanczos AVX2+OMP Acceleration</h2>
+      {v6_qite_svg}
+    </div>
+    <div class="card">
+      <h2>v16 Fault-Tolerant Lattice-Surgery CNOT (d=3, 5, 7)</h2>
+      {v6_ls_svg}
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>v15 QITE &amp; Quantum Lanczos Ground-State Benchmarks (Heisenberg XXX &amp; TFIM)</h2>
+      <table>
+        <thead><tr><th>Model</th><th>E_0</th><th>|E-E_0|</th><th>Residual</th><th>Mono</th><th>Scalar &rarr; AVX2+OMP</th><th>Oracle</th></tr></thead>
+        <tbody>{qite_rows_html}</tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>v16 Surface-Code Lattice Surgery CNOT (XX/ZZ Merge &amp; Split CHP)</h2>
+      <table>
+        <thead><tr><th>Distance (Qubits)</th><th>Shots</th><th>Basis</th><th>Bell (ZZ,XX)</th><th>Stab Inv</th><th>Scalar &rarr; OMP</th><th>Oracle</th></tr></thead>
+        <tbody>{ls_rows_html}</tbody>
+      </table>
     </div>
   </div>
 
@@ -1265,8 +1476,7 @@ def main() -> int:
     SITE_PATH.parent.mkdir(parents=True, exist_ok=True)
     SITE_PATH.write_text(html, encoding="utf-8")
     print(
-        f"[PASS] Audited {RESULTS_V1_PATH.name} + {RESULTS_V2_PATH.name} + "
-        f"{RESULTS_V3_PATH.name} + {RESULTS_V4_PATH.name} + {RESULTS_V5_PATH.name} "
+        f"[PASS] Audited {RESULTS_V1_PATH.name}..{RESULTS_V6_PATH.name} "
         f"and generated Zero-CDN {SITE_PATH}"
     )
     return 0

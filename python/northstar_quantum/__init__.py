@@ -193,8 +193,37 @@ class MagicStateDistillResult:
     oracle_passed: bool
 
 
+@dataclass(frozen=True)
+class QiteLanczosResult:
+    model_id: int
+    n_qubits: int
+    j: float
+    h: float
+    dtau: float
+    n_steps: int
+    final_energy: float
+    exact_energy: float
+    energy_error: float
+    eigenstate_residual: float
+    elapsed_ms: float
+    oracle_passed: bool
+
+
+@dataclass(frozen=True)
+class LatticeSurgeryCnotResult:
+    distance: int
+    n_qubits: int
+    shots: int
+    basis_passed_count: int
+    bell_z1z2: int
+    bell_x1x2: int
+    stabilizer_invariance_rate: float
+    elapsed_ms: float
+    oracle_passed: bool
+
+
 class NorthStarQuantum:
-    """Zero-dependency ctypes binding to libnorthstar_quantum.so (ABI v5, v1-v4 compatible)."""
+    """Zero-dependency ctypes binding to libnorthstar_quantum.so (ABI v6, v1-v5 compatible)."""
 
     def __init__(self, lib_path: str | Path | None = None) -> None:
         path = Path(lib_path) if lib_path is not None else _find_library()
@@ -392,6 +421,37 @@ class NorthStarQuantum:
             ctypes.POINTER(ctypes.c_int32),
         ]
         self._lib.ns_quantum_magic_state_distill.restype = ctypes.c_int32
+
+        # v6 symbols
+        self._lib.ns_quantum_qite_lanczos.argtypes = [
+            ctypes.c_int32,
+            ctypes.c_int32,
+            ctypes.c_double,
+            ctypes.c_double,
+            ctypes.c_double,
+            ctypes.c_int32,
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_int32),
+        ]
+        self._lib.ns_quantum_qite_lanczos.restype = ctypes.c_int32
+
+        self._lib.ns_quantum_lattice_surgery_cnot.argtypes = [
+            ctypes.c_int32,
+            ctypes.c_int32,
+            ctypes.c_uint64,
+            ctypes.POINTER(ctypes.c_int32),
+            ctypes.POINTER(ctypes.c_int32),
+            ctypes.POINTER(ctypes.c_int32),
+            ctypes.POINTER(ctypes.c_int32),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_double),
+            ctypes.POINTER(ctypes.c_int32),
+        ]
+        self._lib.ns_quantum_lattice_surgery_cnot.restype = ctypes.c_int32
 
     @property
     def version(self) -> str:
@@ -875,16 +935,103 @@ class NorthStarQuantum:
             oracle_passed=bool(passed.value),
         )
 
+    def qite_lanczos(
+        self,
+        model_id: int = 0,
+        n_qubits: int = 6,
+        j: float = 1.0,
+        h: float = 0.0,
+        dtau: float = 0.08,
+        n_steps: int = 70,
+    ) -> QiteLanczosResult:
+        final_e = ctypes.c_double()
+        exact_e = ctypes.c_double()
+        e_err = ctypes.c_double()
+        res_norm = ctypes.c_double()
+        ms = ctypes.c_double()
+        passed = ctypes.c_int32()
+        rc = self._lib.ns_quantum_qite_lanczos(
+            model_id,
+            n_qubits,
+            j,
+            h,
+            dtau,
+            n_steps,
+            ctypes.byref(final_e),
+            ctypes.byref(exact_e),
+            ctypes.byref(e_err),
+            ctypes.byref(res_norm),
+            ctypes.byref(ms),
+            ctypes.byref(passed),
+        )
+        if rc != 0:
+            raise RuntimeError(f"ns_quantum_qite_lanczos failed with rc={rc}")
+        return QiteLanczosResult(
+            model_id=model_id,
+            n_qubits=n_qubits,
+            j=j,
+            h=h,
+            dtau=dtau,
+            n_steps=n_steps,
+            final_energy=final_e.value,
+            exact_energy=exact_e.value,
+            energy_error=e_err.value,
+            eigenstate_residual=res_norm.value,
+            elapsed_ms=ms.value,
+            oracle_passed=bool(passed.value),
+        )
+
+    def lattice_surgery_cnot(
+        self,
+        distance: int = 3,
+        shots: int = 16,
+        seed: int = 6001,
+    ) -> LatticeSurgeryCnotResult:
+        n_q = ctypes.c_int32()
+        basis_ok = ctypes.c_int32()
+        bell_zz = ctypes.c_int32()
+        bell_xx = ctypes.c_int32()
+        stab_inv = ctypes.c_double()
+        ms = ctypes.c_double()
+        passed = ctypes.c_int32()
+        rc = self._lib.ns_quantum_lattice_surgery_cnot(
+            distance,
+            shots,
+            seed,
+            ctypes.byref(n_q),
+            ctypes.byref(basis_ok),
+            ctypes.byref(bell_zz),
+            ctypes.byref(bell_xx),
+            ctypes.byref(stab_inv),
+            ctypes.byref(ms),
+            ctypes.byref(passed),
+        )
+        if rc != 0:
+            raise RuntimeError(f"ns_quantum_lattice_surgery_cnot failed with rc={rc}")
+        return LatticeSurgeryCnotResult(
+            distance=distance,
+            n_qubits=n_q.value,
+            shots=shots,
+            basis_passed_count=basis_ok.value,
+            bell_z1z2=bell_zz.value,
+            bell_x1x2=bell_xx.value,
+            stabilizer_invariance_rate=stab_inv.value,
+            elapsed_ms=ms.value,
+            oracle_passed=bool(passed.value),
+        )
+
 
 __all__ = [
     "CliffordTSynthResult",
     "GhzResult",
+    "LatticeSurgeryCnotResult",
     "LindbladRk4Result",
     "MagicStateDistillResult",
     "MpsGhzResult",
     "NoisyBellResult",
     "NorthStarQuantum",
     "QaoaMaxCutResult",
+    "QiteLanczosResult",
     "QldpcBpOsdResult",
     "QmlParamShiftResult",
     "ShorFactorResult",

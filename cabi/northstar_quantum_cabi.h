@@ -7,10 +7,10 @@
 extern "C" {
 #endif
 
-// Returns semantic version string ("5.0.0")
+// Returns semantic version string ("6.0.0")
 const char* ns_quantum_version(void);
 
-// Returns ABI integer version (5; 100% backwards-compatible with all v1-v4 symbols)
+// Returns ABI integer version (6; 100% backwards-compatible with all v1-v5 symbols)
 int32_t ns_quantum_abi_version(void);
 
 // ----------------------------------------------------------------------------
@@ -233,6 +233,48 @@ int32_t ns_quantum_magic_state_distill(
     double* out_overhead_r1,
     double* out_overhead_r2,
     double* out_err_vs_oracle,
+    double* out_ms,
+    int32_t* out_oracle_passed);
+
+// ----------------------------------------------------------------------------
+// v6.0.0 Symbols
+// ----------------------------------------------------------------------------
+
+// Runs v15 AVX2+OpenMP Quantum Imaginary Time Evolution (QITE) & Quantum Lanczos
+// ground-state solver on:
+//   model_id == 0: 1D Heisenberg XXX spin chain (n_qubits in 2..14)
+//   model_id == 1: 1D Transverse-Field Ising Model (TFIM, n_qubits in 2..14)
+// For n_qubits <= 8, validates against exact 2^n x 2^n diagonalization, monotonic
+// energy descent, Rayleigh-Ritz variational bound, and residual in frozen v6 oracle.
+// Returns 0 on success.
+int32_t ns_quantum_qite_lanczos(
+    int32_t model_id,
+    int32_t n_qubits,
+    double J,
+    double h,
+    double dtau,
+    int32_t n_steps,
+    double* out_final_energy,
+    double* out_exact_energy,
+    double* out_energy_err,
+    double* out_residual,
+    double* out_ms,
+    int32_t* out_oracle_passed);
+
+// Runs v16 Fault-Tolerant Surface-Code Lattice-Surgery CNOT (XX/ZZ merge & split)
+// in the symplectic CHP stabilizer formalism for odd distance >= 3 (e.g. d=3,5,7;
+// N = 2*d^2 + d physical qubits). Verifies all 4 basis states, |+0> Bell creation
+// (<Z_1 Z_2>=+1, <X_1 X_2>=+1), and 100% post-split stabilizer invariance against
+// frozen v6 oracle across randomized OpenMP shots. Returns 0 on success.
+int32_t ns_quantum_lattice_surgery_cnot(
+    int32_t distance,
+    int32_t shots,
+    uint64_t seed,
+    int32_t* out_n_qubits,
+    int32_t* out_basis_passed,
+    int32_t* out_bell_z1z2,
+    int32_t* out_bell_x1x2,
+    double* out_stab_invariance_rate,
     double* out_ms,
     int32_t* out_oracle_passed);
 
